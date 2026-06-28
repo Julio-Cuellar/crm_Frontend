@@ -11,6 +11,7 @@ export function WhatsAppSettingsPage() {
 
   const [phoneNumberId, setPhoneNumberId] = useState('');
   const [whatsappApiToken, setWhatsappApiToken] = useState('');
+  const [metaAppSecret, setMetaAppSecret] = useState('');
 
   // 1. Obtener la configuración actual de WhatsApp
   const { data: config, isLoading, isError, error } = useQuery({
@@ -23,6 +24,7 @@ export function WhatsAppSettingsPage() {
     if (config) {
       setPhoneNumberId(config.phoneNumberId ?? '');
       setWhatsappApiToken(config.whatsappApiToken ?? '');
+      setMetaAppSecret(config.metaAppSecret ?? '');
     }
   }, [config]);
 
@@ -39,6 +41,7 @@ export function WhatsAppSettingsPage() {
     saveMutation.mutate({
       phoneNumberId: phoneNumberId.trim() || null,
       whatsappApiToken: whatsappApiToken.trim() || null,
+      metaAppSecret: metaAppSecret.trim() || null,
     });
   }
 
@@ -88,6 +91,14 @@ export function WhatsAppSettingsPage() {
               onChange={(e) => setWhatsappApiToken(e.target.value)}
               hint="El token de acceso permanente del sistema para enviar mensajes."
               required
+            />
+            <Input
+              label="Meta App Secret"
+              type="password"
+              placeholder="App Secret de tu aplicación en Meta..."
+              value={metaAppSecret}
+              onChange={(e) => setMetaAppSecret(e.target.value)}
+              hint="Usado para verificar la firma de los webhooks entrantes. Encuéntralo en Meta for Developers → Tu app → Configuración → Básica → App Secret."
             />
           </div>
         </div>

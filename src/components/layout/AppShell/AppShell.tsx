@@ -46,11 +46,14 @@ export function AppShell() {
   }, [user, navigate]);
 
   useEffect(() => {
-    if (isUserError) {
+    // Only clear auth on error if there's no user already in the store.
+    // A stale error from a previous failed validation (e.g. backend restart)
+    // must not override a freshly authenticated session.
+    if (isUserError && !user) {
       clearAuth();
       navigate(ROUTES.LOGIN, { replace: true });
     }
-  }, [isUserError, clearAuth, navigate]);
+  }, [isUserError, user, clearAuth, navigate]);
 
   const isLoading = isLoadingUser || (!!user && isLoadingTenant);
 

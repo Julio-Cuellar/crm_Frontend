@@ -1,87 +1,102 @@
-import { useState, useEffect, useRef, type FormEvent } from 'react';
+import { useState, useEffect, useRef, useCallback, type FormEvent } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { chatsApi } from '../../../api/chats';
+import { useInboxSocket } from '../../../hooks/useInboxSocket';
 import { Spinner } from '../../../components/ui/Spinner/Spinner';
+import { getErrorMessage } from '../../../utils/errorMessage';
 import styles from './InboxPage.module.css';
 
 export function InboxPage() {
   const queryClient = useQueryClient();
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [messageText, setMessageText] = useState('');
+  const [unreadIds, setUnreadIds] = useState<Set<string>>(new Set());
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // 1. Obtener listado de chats con polling de 3 segundos para "tiempo real"
+  // Callback estable para marcar chats con mensajes no leídos
+  const handleUnreadMessage = useCallback((customerId: string) => {
+    setUnreadIds((prev) => new Set(prev).add(customerId));
+  }, []);
+
+  // Conexión WebSocket — reemplaza refetchInterval
+  const { sendTyping } = useInboxSocket({
+    selectedCustomerId,
+    onUnreadMessage: handleUnreadMessage,
+  });
+
+  // Lista de chats — sin polling, el WS invalida esta query cuando llega un mensaje
   const { data: chats = [], isLoading: isLoadingChats } = useQuery({
     queryKey: ['chats'],
     queryFn: chatsApi.listChats,
-    refetchInterval: 3000,
   });
 
-  // 2. Obtener mensajes del chat activo con polling de 3 segundos
+  // Mensajes del chat activo — sin polling
   const { data: messages = [], isLoading: isLoadingMessages } = useQuery({
     queryKey: ['messages', selectedCustomerId],
     queryFn: () => chatsApi.getChatMessages(selectedCustomerId!),
     enabled: !!selectedCustomerId,
-    refetchInterval: 3000,
   });
 
-  // 3. Mutación para enviar mensaje
+  // Envío de mensaje
   const sendMessageMutation = useMutation({
     mutationFn: (data: { customerId: string; content: string }) =>
       chatsApi.sendMessage(data.customerId, { content: data.content }),
     onSuccess: (newMsg) => {
-      // Agregar el nuevo mensaje instantáneamente al caché de React Query
-      queryClient.setQueryData<any[]>(['messages', selectedCustomerId], (old = []) => [
+      queryClient.setQueryData<typeof messages>(['messages', selectedCustomerId], (old = []) => [
         ...old,
         newMsg,
       ]);
       queryClient.invalidateQueries({ queryKey: ['chats'] });
+      setMessageText('');
     },
   });
 
-  // Auto-scroll al fondo al recibir o enviar mensajes
+  // Auto-scroll al recibir o enviar mensajes
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // Manejo de envío
+  // Limpiar badge de no leído al seleccionar un chat
+  function selectChat(customerId: string) {
+    setSelectedCustomerId(customerId);
+    setUnreadIds((prev) => {
+      const next = new Set(prev);
+      next.delete(customerId);
+      return next;
+    });
+  }
+
   function handleSendMessage(e: FormEvent) {
     e.preventDefault();
     if (!messageText.trim() || !selectedCustomerId) return;
-
-    sendMessageMutation.mutate({
-      customerId: selectedCustomerId,
-      content: messageText.trim(),
-    });
-    setMessageText('');
+    sendMessageMutation.mutate({ customerId: selectedCustomerId, content: messageText.trim() });
   }
 
-  // Obtener chat seleccionado actualmente
+  // Notificar "typing" al servidor con debounce implícito (el hook lo manda por WS)
+  function handleInputChange(e: React.ChangeEvent<HTMLInputElement>) {
+    setMessageText(e.target.value);
+    if (selectedCustomerId && e.target.value.trim()) {
+      sendTyping(selectedCustomerId);
+    }
+  }
+
   const activeChat = chats.find((c) => c.customerId === selectedCustomerId);
 
-  // Formato de hora
   function formatTime(isoString: string) {
     try {
-      const date = new Date(isoString);
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return new Date(isoString).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     } catch {
       return '';
     }
   }
 
-  // Obtener iniciales
   function getInitials(name: string) {
-    return name
-      .split(' ')
-      .map((part) => part[0])
-      .slice(0, 2)
-      .join('')
-      .toUpperCase();
+    return name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
   }
 
   return (
     <div className={styles.container}>
-      {/* Sidebar de listado de chats */}
+      {/* Lista de chats */}
       <aside className={styles.sidebar}>
         <header className={styles.sidebarHeader}>
           <h1 className={styles.sidebarTitle}>Mensajes</h1>
@@ -101,19 +116,23 @@ export function InboxPage() {
             {chats.map((chat) => (
               <button
                 key={chat.id}
-                onClick={() => setSelectedCustomerId(chat.customerId)}
+                onClick={() => selectChat(chat.customerId)}
                 className={[
                   styles.chatItem,
                   selectedCustomerId === chat.customerId ? styles.chatItemActive : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
+                  unreadIds.has(chat.customerId) ? styles.chatItemUnread : '',
+                ].filter(Boolean).join(' ')}
               >
                 <div className={styles.avatar}>{getInitials(chat.customerName)}</div>
                 <div className={styles.chatInfo}>
                   <div className={styles.chatHeaderRow}>
                     <span className={styles.customerName}>{chat.customerName}</span>
-                    <span className={styles.time}>{formatTime(chat.lastMessageAt)}</span>
+                    <div className={styles.chatMeta}>
+                      {unreadIds.has(chat.customerId) && (
+                        <span className={styles.unreadDot} />
+                      )}
+                      <span className={styles.time}>{formatTime(chat.lastMessageAt)}</span>
+                    </div>
                   </div>
                   <span className={styles.lastMessage}>{chat.customerPhone}</span>
                 </div>
@@ -127,7 +146,6 @@ export function InboxPage() {
       <section className={styles.chatArea}>
         {activeChat ? (
           <>
-            {/* Cabecera del chat */}
             <header className={styles.chatHeader}>
               <div className={styles.headerInfo}>
                 <span className={styles.headerName}>{activeChat.customerName}</span>
@@ -137,7 +155,6 @@ export function InboxPage() {
               </div>
             </header>
 
-            {/* Historial de mensajes */}
             <div className={styles.messagesContainer}>
               {isLoadingMessages ? (
                 <div style={{ display: 'flex', flex: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -160,18 +177,16 @@ export function InboxPage() {
                         isOutbound ? styles.messageOutbound : styles.messageInbound,
                       ].join(' ')}
                     >
-                      <div
-                        className={[
-                          styles.bubble,
-                          isOutbound ? styles.bubbleOutbound : styles.bubbleInbound,
-                        ].join(' ')}
-                      >
+                      <div className={[
+                        styles.bubble,
+                        isOutbound ? styles.bubbleOutbound : styles.bubbleInbound,
+                      ].join(' ')}>
                         {msg.content}
                         <div className={styles.bubbleMeta}>
                           <span>{formatTime(msg.sentAt)}</span>
                           {isOutbound && (
                             <span className={styles.checkMark}>
-                              {msg.status === 'READ' ? '✓✓' : '✓'}
+                              {msg.status === 'READ' ? '✓✓' : msg.status === 'DELIVERED' ? '✓✓' : '✓'}
                             </span>
                           )}
                         </div>
@@ -183,7 +198,6 @@ export function InboxPage() {
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Caja de texto para responder */}
             <div className={styles.inputContainer}>
               <form className={styles.inputForm} onSubmit={handleSendMessage}>
                 <input
@@ -191,7 +205,7 @@ export function InboxPage() {
                   placeholder="Escribe un mensaje..."
                   className={styles.textInput}
                   value={messageText}
-                  onChange={(e) => setMessageText(e.target.value)}
+                  onChange={handleInputChange}
                   disabled={sendMessageMutation.isPending}
                   autoFocus
                 />
@@ -203,6 +217,9 @@ export function InboxPage() {
                   {sendMessageMutation.isPending ? <Spinner size="sm" /> : '✈️'}
                 </button>
               </form>
+              {sendMessageMutation.isError && (
+                <p className={styles.sendError}>{getErrorMessage(sendMessageMutation.error)}</p>
+              )}
             </div>
           </>
         ) : (
@@ -210,7 +227,7 @@ export function InboxPage() {
             <span className={styles.emptyIcon}>💬</span>
             <h2 className={styles.emptyTitle}>Selecciona un chat</h2>
             <p className={styles.emptyDesc}>
-              Elige una conversación de la lista lateral para ver el historial y responder en tiempo real.
+              Elige una conversación de la lista lateral para ver el historial y responder.
             </p>
           </div>
         )}

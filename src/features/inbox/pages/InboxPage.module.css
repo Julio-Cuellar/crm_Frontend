@@ -64,6 +64,26 @@
   border: 1px solid rgba(var(--color-primary-rgb), 0.15);
 }
 
+.chatItemUnread .customerName {
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.chatMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.unreadDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--color-primary);
+  flex-shrink: 0;
+}
+
 .avatar {
   width: 44px;
   height: 44px;
@@ -225,6 +245,13 @@
   padding: 1.25rem 1.5rem;
   border-top: 1px solid rgba(255, 255, 255, 0.05);
   background-color: rgba(255, 255, 255, 0.01);
+}
+
+.sendError {
+  margin-top: 0.75rem;
+  color: var(--color-error, #ef4444);
+  font-size: 0.85rem;
+  line-height: 1.4;
 }
 
 .inputForm {

@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { authApi } from '../../../api/auth';
 import { useAuthStore } from '../../../stores/authStore';
@@ -19,6 +19,7 @@ function isOnboardingDone(tenantId: string): boolean {
 export function useLogin() {
   const setAuth = useAuthStore((s) => s.setAuth);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (data: LoginRequest) => authApi.login(data),
@@ -26,6 +27,8 @@ export function useLogin() {
       localStorage.setItem('accessToken', tokens.accessToken);
       localStorage.setItem('refreshToken', tokens.refreshToken);
       const user = await authApi.me();
+      // Populate ['me'] cache so AppShell never sees a stale error state
+      queryClient.setQueryData(['me'], user);
       setAuth(user, tokens.accessToken, tokens.refreshToken);
 
       if (isOnboardingDone(user.tenantId)) {
@@ -75,6 +78,7 @@ async function loginWithRetry(
 export function useVerifyEmail() {
   const setAuth = useAuthStore((s) => s.setAuth);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (data: VerifyEmailRequest) => authApi.verifyEmail(data),
@@ -94,6 +98,8 @@ export function useVerifyEmail() {
         localStorage.setItem('accessToken', tokens.accessToken);
         localStorage.setItem('refreshToken', tokens.refreshToken);
         const user = await authApi.me();
+        // Populate ['me'] cache so AppShell never sees a stale error state
+        queryClient.setQueryData(['me'], user);
         setAuth(user, tokens.accessToken, tokens.refreshToken);
         navigate(ROUTES.ONBOARDING);
       } catch {
@@ -108,6 +114,7 @@ export function useVerifyEmail() {
 export function useAcceptInvitation() {
   const setAuth = useAuthStore((s) => s.setAuth);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (data: AcceptInvitationRequest) => authApi.acceptInvitation(data),
@@ -115,6 +122,8 @@ export function useAcceptInvitation() {
       localStorage.setItem('accessToken', tokens.accessToken);
       localStorage.setItem('refreshToken', tokens.refreshToken);
       const user = await authApi.me();
+      // Populate ['me'] cache so AppShell never sees a stale error state
+      queryClient.setQueryData(['me'], user);
       setAuth(user, tokens.accessToken, tokens.refreshToken);
       navigate(ROUTES.DASHBOARD);
     },

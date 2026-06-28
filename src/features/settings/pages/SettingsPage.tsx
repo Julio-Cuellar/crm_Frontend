@@ -54,11 +54,3 @@ export function SettingsPage() {
     </div>
   );
 }
-
-function ComingSoon({ label }: { label: string }) {
-  return (
-    <div style={{ padding: '2rem', color: 'var(--color-text-secondary)' }}>
-      {label} — próximamente
-    </div>
-  );
-}

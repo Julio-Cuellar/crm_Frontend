@@ -10,4 +10,7 @@ export const chatsApi = {
 
   sendMessage: (customerId: string, data: SendMessageRequest) =>
     apiClient.post<MessageResponse>(`/chats/${customerId}/messages`, data).then((r) => r.data),
+
+  simulateIncomingMessage: (customerId: string, content: string) =>
+    apiClient.post<MessageResponse>(`/chats/${customerId}/incoming`, { content }).then((r) => r.data),
 };

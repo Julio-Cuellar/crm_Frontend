@@ -9,8 +9,8 @@ export const tenantsApi = {
     apiClient.put<TenantResponse>(`/tenants/${tenantId}`, data).then((r) => r.data),
 
   getWhatsAppConfig: () =>
-    apiClient.get<{ phoneNumberId: string | null; whatsappApiToken: string | null }>('/tenants/me/whatsapp').then((r) => r.data),
+    apiClient.get<{ phoneNumberId: string | null; whatsappApiToken: string | null; metaAppSecret: string | null }>('/tenants/me/whatsapp').then((r) => r.data),
 
-  updateWhatsAppConfig: (data: { phoneNumberId: string | null; whatsappApiToken: string | null }) =>
-    apiClient.put<{ phoneNumberId: string | null; whatsappApiToken: string | null }>('/tenants/me/whatsapp', data).then((r) => r.data),
+  updateWhatsAppConfig: (data: { phoneNumberId: string | null; whatsappApiToken: string | null; metaAppSecret: string | null }) =>
+    apiClient.put<{ phoneNumberId: string | null; whatsappApiToken: string | null; metaAppSecret: string | null }>('/tenants/me/whatsapp', data).then((r) => r.data),
 };
