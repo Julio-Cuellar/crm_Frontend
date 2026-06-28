@@ -1,0 +1,294 @@
+/* ============================================================
+ * JChat CRM — Design Tokens
+ * Paleta inspirada en MediCloud (modo claro y modo oscuro)
+ * ============================================================ */
+
+/* ─── DARK MODE (defecto) ─── */
+:root {
+  color-scheme: dark;
+
+  /* ─── Brand / Accent ─── */
+  --color-primary:          #2fb8a0;   /* teal principal MediCloud */
+  --color-primary-hover:    #3dd0b5;   /* teal hover más claro */
+  --color-primary-active:   #27a08b;   /* teal pressed */
+  --color-primary-subtle:   rgba(47, 184, 160, 0.12);
+  --color-primary-light:    rgba(47, 184, 160, 0.25);
+
+  /* ─── Background layers ─── */
+  --color-bg:               #0e1a1d;   /* fondo más profundo */
+  --color-surface:          #132228;   /* panels, sidebar */
+  --color-surface-raised:   #1a2e35;   /* cards, dropdowns */
+  --color-surface-overlay:  #1f3540;   /* modales, tooltips */
+
+  /* ─── Borders ─── */
+  --color-border:           #1e3340;
+  --color-border-subtle:    #172b35;
+  --color-border-strong:    #2a4455;
+
+  /* ─── Text ─── */
+  --color-text-primary:     #e6f0f2;
+  --color-text-secondary:   #8aaab2;
+  --color-text-muted:       #4d7480;
+  --color-text-disabled:    #2e4e5a;
+  --color-text-inverse:     #0e1a1d;
+  --color-text-link:        #3dd0b5;
+
+  /* ─── Semantic ─── */
+  --color-success:          #34d399;
+  --color-success-subtle:   rgba(52, 211, 153, 0.12);
+  --color-warning:          #fbbf24;
+  --color-warning-subtle:   rgba(251, 191, 36, 0.12);
+  --color-error:            #f87171;
+  --color-danger:           #f87171;
+  --color-danger-subtle:    rgba(248, 113, 113, 0.12);
+  --color-info:             #38bdf8;
+  --color-info-subtle:      rgba(56, 189, 248, 0.12);
+
+  /* ─── Appointment states ─── */
+  --color-appointment-pending:    #fbbf24;
+  --color-appointment-confirmed:  #2fb8a0;
+  --color-appointment-completed:  #34d399;
+  --color-appointment-cancelled:  #f87171;
+  --color-appointment-no-show:    #4d7480;
+
+  /* ─── Lead pipeline stages ─── */
+  --color-lead-new:        #3dd0b5;
+  --color-lead-contacted:  #38bdf8;
+  --color-lead-proposal:   #fb923c;
+  --color-lead-won:        #34d399;
+  --color-lead-lost:       #4d7480;
+
+  /* ─── Customer status ─── */
+  --color-status-new:       #3dd0b5;
+  --color-status-active:    #34d399;
+  --color-status-inactive:  #4d7480;
+  --color-status-blocked:   #f87171;
+
+  /* ─── Shadows ─── */
+  --shadow-sm:  0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-md:  0 4px 12px rgba(0, 0, 0, 0.38);
+  --shadow-lg:  0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-xl:  0 16px 40px rgba(0, 0, 0, 0.55);
+  --shadow-2xl: 0 24px 56px rgba(0, 0, 0, 0.65);
+
+  /* ─── Typography ─── */
+  --font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-sans:   var(--font-family);
+  --font-mono:   'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Font sizes */
+  --font-size-xs:   0.75rem;
+  --font-size-sm:   0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg:   1.125rem;
+  --font-size-xl:   1.25rem;
+  --font-size-2xl:  1.5rem;
+  --font-size-3xl:  1.875rem;
+
+  /* Legacy aliases (compatibilidad con components existentes) */
+  --text-xs:   var(--font-size-xs);
+  --text-sm:   var(--font-size-sm);
+  --text-base: var(--font-size-base);
+  --text-lg:   var(--font-size-lg);
+  --text-xl:   var(--font-size-xl);
+  --text-2xl:  var(--font-size-2xl);
+  --text-3xl:  var(--font-size-3xl);
+
+  /* Font weights */
+  --font-weight-regular:  400;
+  --font-weight-medium:   500;
+  --font-weight-semibold: 600;
+  --font-weight-bold:     700;
+
+  /* Legacy aliases */
+  --weight-regular:  var(--font-weight-regular);
+  --weight-medium:   var(--font-weight-medium);
+  --weight-semibold: var(--font-weight-semibold);
+  --weight-bold:     var(--font-weight-bold);
+
+  /* Line heights */
+  --leading-tight:   1.25;
+  --leading-snug:    1.375;
+  --leading-normal:  1.5;
+  --leading-relaxed: 1.625;
+
+  /* Spacing scale (4px base) */
+  --space-1:  0.25rem;
+  --space-2:  0.5rem;
+  --space-3:  0.75rem;
+  --space-4:  1rem;
+  --space-5:  1.25rem;
+  --space-6:  1.5rem;
+  --space-8:  2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  /* Border radius */
+  --radius-sm:   6px;
+  --radius-md:   8px;
+  --radius-lg:   10px;
+  --radius-xl:   12px;
+  --radius-pill: 20px;
+  --radius-full: 9999px;
+
+  /* Legacy UX radius aliases */
+  --ux-radius-sm:     var(--radius-sm);
+  --ux-radius-md:     var(--radius-md);
+  --ux-radius-lg:     var(--radius-lg);
+  --ux-radius-xl:     var(--radius-xl);
+  --ux-radius-pill:   var(--radius-pill);
+  --ux-radius-circle: 50%;
+
+  /* Transitions */
+  --transition-fast:   100ms ease;
+  --transition-base:   150ms ease;
+  --transition-normal: 200ms ease;
+  --transition-slow:   250ms ease;
+
+  /* Z-index scale */
+  --z-base:     0;
+  --z-dropdown: 100;
+  --z-sticky:   200;
+  --z-overlay:  300;
+  --z-modal:    400;
+  --z-toast:    500;
+
+  /* Layout */
+  --sidebar-width:           240px;
+  --sidebar-collapsed-width: 64px;
+  --topbar-height:           56px;
+  --panel-width:             320px;
+
+  /* ─── Sidebar tokens (dark in BOTH modes) ─── */
+  --sidebar-bg:            var(--color-surface);
+  --sidebar-border:        var(--color-border);
+  --sidebar-border-strong: var(--color-border-strong);
+  --sidebar-text:          var(--color-text-secondary);
+  --sidebar-text-primary:  var(--color-text-primary);
+  --sidebar-text-muted:    var(--color-text-muted);
+  --sidebar-hover-bg:      var(--color-surface-raised);
+  --sidebar-overlay:       var(--color-surface-overlay);
+  --sidebar-active-bg:     var(--color-primary-subtle);
+  --sidebar-active-light:  var(--color-primary-light);
+  --sidebar-accent:        var(--color-primary);
+  --sidebar-danger-subtle: var(--color-danger-subtle);
+  --sidebar-danger:        var(--color-danger);
+
+  /* Legacy raw tokens (usados por algunos componentes) */
+  --bg:        var(--color-bg);
+  --surface:   var(--color-surface);
+  --surface-2: var(--color-surface-raised);
+  --surface-3: var(--color-surface-overlay);
+  --border:    var(--color-border);
+  --border-2:  var(--color-border-strong);
+
+  --text-1: var(--color-text-primary);
+  --text-2: #b8d0d6;
+  --text-3: var(--color-text-secondary);
+  --text-4: var(--color-text-muted);
+  --text-5: #2e4e5a;
+  --text-6: #1e3a45;
+}
+
+/* ─── LIGHT MODE ─── */
+[data-theme="light"],
+.light {
+  color-scheme: light;
+
+  /* ─── Brand / Accent (igual en ambos modos) ─── */
+  --color-primary:        #24a08e;   /* teal ligeramente más oscuro para legibilidad sobre blanco */
+  --color-primary-hover:  #2fb8a0;
+  --color-primary-active: #1d8878;
+  --color-primary-subtle: rgba(36, 160, 142, 0.1);
+  --color-primary-light:  rgba(36, 160, 142, 0.2);
+
+  /* ─── Backgrounds ─── */
+  --color-bg:              #eef3f4;   /* gris-azul muy frío, como MediCloud light */
+  --color-surface:         #ffffff;
+  --color-surface-raised:  #f5f8f9;
+  --color-surface-overlay: #ffffff;
+
+  /* ─── Borders ─── */
+  --color-border:        #d1dde0;
+  --color-border-subtle: #e4ecee;
+  --color-border-strong: #b8cdd1;
+
+  /* ─── Text ─── */
+  --color-text-primary:   #0e1a1d;
+  --color-text-secondary: #4d7480;
+  --color-text-muted:     #8aaab2;
+  --color-text-disabled:  #b8cdd1;
+  --color-text-inverse:   #ffffff;
+  --color-text-link:      #24a08e;
+
+  /* ─── Semantic ─── */
+  --color-success:          #059669;
+  --color-success-subtle:   rgba(5, 150, 105, 0.14);
+  --color-warning:          #d97706;
+  --color-warning-subtle:   rgba(217, 119, 6, 0.14);
+  --color-error:            #dc2626;
+  --color-danger:           #dc2626;
+  --color-danger-subtle:    rgba(220, 38, 38, 0.12);
+  --color-info:             #0284c7;
+  --color-info-subtle:      rgba(2, 132, 199, 0.14);
+
+  /* ─── Appointment states ─── */
+  --color-appointment-pending:    #d97706;
+  --color-appointment-confirmed:  #24a08e;
+  --color-appointment-completed:  #059669;
+  --color-appointment-cancelled:  #dc2626;
+  --color-appointment-no-show:    #4d7480;
+
+  /* ─── Lead pipeline ─── */
+  --color-lead-new:       #24a08e;
+  --color-lead-contacted: #0284c7;
+  --color-lead-proposal:  #ea580c;
+  --color-lead-won:       #059669;
+  --color-lead-lost:      #4d7480;
+
+  /* ─── Customer status ─── */
+  --color-status-new:      #24a08e;
+  --color-status-active:   #059669;
+  --color-status-inactive: #4d7480;
+  --color-status-blocked:  #dc2626;
+
+  /* ─── Shadows ─── */
+  --shadow-sm:  0 1px 2px rgba(14, 26, 29, 0.06);
+  --shadow-md:  0 4px 12px rgba(14, 26, 29, 0.08);
+  --shadow-lg:  0 8px 24px rgba(14, 26, 29, 0.10);
+  --shadow-xl:  0 16px 40px rgba(14, 26, 29, 0.12);
+  --shadow-2xl: 0 24px 56px rgba(14, 26, 29, 0.15);
+
+  /* Legacy raw tokens */
+  --bg:        var(--color-bg);
+  --surface:   var(--color-surface);
+  --surface-2: var(--color-surface-raised);
+  --surface-3: var(--color-surface-overlay);
+  --border:    var(--color-border);
+  --border-2:  var(--color-border-strong);
+
+  --text-1: var(--color-text-primary);
+  --text-2: #2a4a54;
+  --text-3: var(--color-text-secondary);
+  --text-4: var(--color-text-muted);
+  --text-5: #7a9aa4;
+  --text-6: #b8cdd1;
+
+  /* ─── Sidebar stays dark in light mode ─── */
+  --sidebar-bg:            #132228;
+  --sidebar-border:        #1e3340;
+  --sidebar-border-strong: #2a4455;
+  --sidebar-text:          #8aaab2;
+  --sidebar-text-primary:  #e6f0f2;
+  --sidebar-text-muted:    #4d7480;
+  --sidebar-hover-bg:      #1a2e35;
+  --sidebar-overlay:       #1f3540;
+  --sidebar-active-bg:     rgba(47, 184, 160, 0.15);
+  --sidebar-active-light:  rgba(47, 184, 160, 0.25);
+  --sidebar-accent:        #2fb8a0;
+  --sidebar-danger-subtle: rgba(248, 113, 113, 0.12);
+  --sidebar-danger:        #f87171;
+}

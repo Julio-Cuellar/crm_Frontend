@@ -1,0 +1,13 @@
+import { apiClient } from './client';
+import type { ChatResponse, MessageResponse, SendMessageRequest } from '../types/chat';
+
+export const chatsApi = {
+  listChats: () =>
+    apiClient.get<ChatResponse[]>('/chats').then((r) => r.data),
+
+  getChatMessages: (customerId: string) =>
+    apiClient.get<MessageResponse[]>(`/chats/${customerId}/messages`).then((r) => r.data),
+
+  sendMessage: (customerId: string, data: SendMessageRequest) =>
+    apiClient.post<MessageResponse>(`/chats/${customerId}/messages`, data).then((r) => r.data),
+};

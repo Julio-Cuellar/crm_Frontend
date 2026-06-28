@@ -1,0 +1,553 @@
+.container {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  background-color: var(--bg);
+  min-height: 100vh;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: var(--weight-medium);
+  color: var(--text-1);
+  margin: 0;
+}
+
+.toggleContainer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--surface-2);
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+}
+
+.toggleButton {
+  background: none;
+  border: none;
+  padding: var(--space-1) var(--space-4);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text-4);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.toggleButton:hover {
+  color: var(--text-2);
+}
+
+.toggleButtonActive {
+  background: var(--color-primary);
+  color: #ffffff !important;
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
+}
+
+.kpiCard {
+  background-color: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.kpiLabel {
+  font-size: 11px;
+  color: var(--text-5);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.kpiIcon {
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+.kpiValue {
+  font-size: 24px;
+  font-weight: var(--weight-medium);
+  color: var(--text-1);
+}
+
+.kpiValueAlert {
+  color: var(--color-danger);
+}
+
+.kpiDelta {
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.deltaUp {
+  color: var(--color-success);
+}
+
+.deltaDown {
+  color: var(--color-danger);
+}
+
+.deltaNeutral {
+  color: var(--text-5);
+}
+
+.alertBanner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background-color: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  border-radius: var(--radius-lg);
+  color: var(--color-danger);
+  font-size: 13px;
+}
+
+.alertIcon {
+  font-size: 18px;
+}
+
+.mainGrid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--space-6);
+}
+
+.sectionCard {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sectionTitle {
+  font-size: 17px;
+  font-weight: var(--weight-medium);
+  color: var(--text-1);
+  margin: 0;
+}
+
+.appointmentList,
+.botActivityList,
+.reminderList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.appointmentItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  border-left: 3px solid transparent;
+  transition: background-color var(--transition-fast);
+}
+
+.appointmentItem:hover {
+  background-color: var(--color-surface-overlay);
+}
+
+.apptTime {
+  font-size: 11px;
+  color: var(--text-4);
+  font-weight: var(--weight-medium);
+  min-width: 48px;
+}
+
+.apptInfo {
+  display: flex;
+  flex-direction: column;
+  margin-right: auto;
+}
+
+.apptName {
+  font-size: 13px;
+  font-weight: var(--weight-medium);
+  color: var(--text-2);
+}
+
+.apptDetail {
+  font-size: 11px;
+  color: var(--text-4);
+}
+
+.apptPlatform {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+}
+
+.apptStatus {
+  font-size: 10px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em;
+}
+
+.statusCOMPLETED {
+  background: rgba(34, 197, 94, 0.12);
+  color: var(--color-success);
+  opacity: 0.7;
+}
+
+.statusCONFIRMED {
+  background: rgba(56, 189, 248, 0.12);
+  color: #38bdf8;
+}
+
+.statusPENDING {
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--color-warning);
+}
+
+.statusCANCELLED {
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--color-danger);
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.statusNO_SHOW {
+  background: rgba(82, 82, 91, 0.15);
+  color: var(--text-4);
+  opacity: 0.7;
+}
+
+/* Bot Activity Styles */
+.activityItem {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.activityItem:last-child {
+  border-bottom: none;
+}
+
+.activityBullet {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.bullet_success {
+  background-color: var(--color-success);
+}
+
+.bullet_warning {
+  background-color: var(--color-warning);
+}
+
+.bullet_info {
+  background-color: var(--color-primary);
+}
+
+.activityInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.activityMsg {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.activityTime {
+  font-size: 10px;
+  color: var(--text-5);
+}
+
+/* Reminder list item */
+.reminderItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--surface-2);
+  border-radius: var(--radius-md);
+}
+
+.reminderName {
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: var(--weight-medium);
+}
+
+.reminderTime {
+  font-size: 11px;
+  color: var(--text-4);
+}
+
+.reminderStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.rem_sent {
+  color: var(--color-success);
+  font-size: 14px;
+}
+
+.rem_pending {
+  color: var(--color-warning);
+  font-size: 14px;
+}
+
+.rem_failed {
+  color: var(--color-danger);
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.reminderError {
+  font-size: 10px;
+  color: var(--color-danger);
+  opacity: 0.8;
+  margin-top: 2px;
+}
+
+/* Sales Funnel Pipeline */
+.funnelContainer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.funnelRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.funnelLabelRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.funnelStage {
+  font-weight: var(--weight-medium);
+  color: var(--text-2);
+}
+
+.funnelValue {
+  color: var(--text-4);
+}
+
+.funnelBarBg {
+  width: 100%;
+  height: 12px;
+  background-color: var(--surface-2);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.funnelBarFill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width var(--transition-slow);
+}
+
+/* Sales Followups */
+.followupItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--surface-2);
+  border-radius: var(--radius-md);
+  border-left: 3px solid transparent;
+  transition: background-color var(--transition-fast);
+}
+
+.followupItem:hover {
+  background-color: var(--color-surface-overlay);
+}
+
+.urgency_ok {
+  border-left-color: var(--text-5);
+}
+
+.urgency_warm {
+  border-left-color: var(--color-warning);
+  background-color: rgba(245, 158, 11, 0.02);
+}
+
+.urgency_hot {
+  border-left-color: var(--color-danger);
+  background-color: rgba(239, 68, 68, 0.03);
+}
+
+.followupInfo {
+  display: flex;
+  flex-direction: column;
+  margin-right: auto;
+}
+
+.followupName {
+  font-size: 13px;
+  font-weight: var(--weight-medium);
+  color: var(--text-2);
+}
+
+.followupDetail {
+  font-size: 11px;
+  color: var(--text-4);
+}
+
+.followupDays {
+  font-size: 11px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  font-weight: var(--weight-medium);
+}
+
+.days_ok {
+  background: rgba(82, 82, 91, 0.12);
+  color: var(--text-4);
+}
+
+.days_warm {
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--color-warning);
+}
+
+.days_hot {
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--color-danger);
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  color: var(--text-4);
+}
+
+.emptyStateIcon {
+  font-size: 32px;
+  margin-bottom: var(--space-2);
+  opacity: 0.5;
+}
+
+.emptyStateText {
+  font-size: 13px;
+}
+
+/* Responsiveness */
+@media (max-width: 1024px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .mainGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .kpiGrid {
+    grid-template-columns: 1fr;
+  }
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+}
+
+/* ─── Light mode — vivid overrides ─── */
+:global([data-theme="light"]) .statusCOMPLETED {
+  background: rgba(5, 150, 105, 0.13);
+  color: #059669;
+  opacity: 1;
+}
+
+:global([data-theme="light"]) .statusCONFIRMED {
+  background: rgba(36, 160, 142, 0.13);
+  color: #24a08e;
+  opacity: 1;
+}
+
+:global([data-theme="light"]) .statusPENDING {
+  background: rgba(217, 119, 6, 0.14);
+  color: #d97706;
+  opacity: 1;
+}
+
+:global([data-theme="light"]) .statusCANCELLED {
+  background: rgba(220, 38, 38, 0.11);
+  color: #dc2626;
+  opacity: 0.9;
+}
+
+:global([data-theme="light"]) .statusNO_SHOW {
+  background: rgba(100, 116, 139, 0.10);
+  color: #64748b;
+  opacity: 0.9;
+}
+
+:global([data-theme="light"]) .alertBanner {
+  background-color: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.25);
+}
+
+:global([data-theme="light"]) .urgency_warm {
+  background-color: rgba(217, 119, 6, 0.07);
+}
+
+:global([data-theme="light"]) .urgency_hot {
+  background-color: rgba(220, 38, 38, 0.06);
+}
+
+:global([data-theme="light"]) .days_ok {
+  background: rgba(100, 116, 139, 0.10);
+  color: var(--text-3);
+}
+
+:global([data-theme="light"]) .days_warm {
+  background: rgba(217, 119, 6, 0.13);
+  color: #d97706;
+}
+
+:global([data-theme="light"]) .days_hot {
+  background: rgba(220, 38, 38, 0.13);
+  color: #dc2626;
+}
