@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -33,6 +34,13 @@ const STAGES: StageConfig[] = [
   { key: 'WON', label: 'Ganado', color: '#4ade80' },
   { key: 'LOST', label: 'Perdido', color: '#71717a' },
 ];
+
+const DROP_ANIMATION_MS = 220;
+
+const dropAnimation = {
+  duration: DROP_ANIMATION_MS,
+  easing: 'cubic-bezier(0.2, 0, 0, 1)',
+};
 
 function formatRelativeTime(isoString: string | undefined): string {
   if (!isoString) return 'Sin actividad';
@@ -112,17 +120,19 @@ interface CardProps {
   chat: ChatResponse | undefined;
   onEditValue: (customer: CustomerResponse) => void;
   onOpenChat: (customerId: string) => void;
+  activeCustomerId: string | null;
 }
 
-function PipelineCard({ customer, chat, onEditValue, onOpenChat }: CardProps) {
+function PipelineCard({ customer, chat, onEditValue, onOpenChat, activeCustomerId }: CardProps) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: customer.id,
   });
+  const isActiveCard = isDragging || customer.id === activeCustomerId;
 
   return (
     <div
       ref={setNodeRef}
-      className={[styles.card, isDragging ? styles.cardGhost : ''].filter(Boolean).join(' ')}
+      className={[styles.card, isActiveCard ? styles.cardGhost : ''].filter(Boolean).join(' ')}
       {...attributes}
       {...listeners}
     >
@@ -137,9 +147,10 @@ interface ColumnProps {
   chatsByCustomerId: Map<string, ChatResponse>;
   onEditValue: (customer: CustomerResponse) => void;
   onOpenChat: (customerId: string) => void;
+  activeCustomerId: string | null;
 }
 
-function PipelineColumn({ stage, customers, chatsByCustomerId, onEditValue, onOpenChat }: ColumnProps) {
+function PipelineColumn({ stage, customers, chatsByCustomerId, onEditValue, onOpenChat, activeCustomerId }: ColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: stage.key });
   const totalValue = customers.reduce((sum, c) => sum + (c.dealValue || 0), 0);
 
@@ -168,6 +179,7 @@ function PipelineColumn({ stage, customers, chatsByCustomerId, onEditValue, onOp
               chat={chatsByCustomerId.get(customer.id)}
               onEditValue={onEditValue}
               onOpenChat={onOpenChat}
+              activeCustomerId={activeCustomerId}
             />
           ))
         )}
@@ -182,6 +194,8 @@ export function PipelinePage() {
   const [editingCustomer, setEditingCustomer] = useState<CustomerResponse | null>(null);
   const [dealValueInput, setDealValueInput] = useState('');
   const [activeCustomer, setActiveCustomer] = useState<CustomerResponse | null>(null);
+  const [stageOverrides, setStageOverrides] = useState<Partial<Record<string, PipelineStage>>>({});
+  const dropCleanupTimerRef = useRef<number | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
@@ -212,28 +226,75 @@ export function PipelinePage() {
       LOST: [],
     };
     customers.forEach((c) => {
-      const stage = grouped[c.pipelineStage] ? c.pipelineStage : 'NEW';
+      const pipelineStage = stageOverrides[c.id] ?? c.pipelineStage;
+      const stage = grouped[pipelineStage] ? pipelineStage : 'NEW';
       grouped[stage].push(c);
     });
     return grouped;
-  }, [customers]);
+  }, [customers, stageOverrides]);
+
+  useEffect(() => {
+    return () => {
+      if (dropCleanupTimerRef.current !== null) {
+        window.clearTimeout(dropCleanupTimerRef.current);
+      }
+    };
+  }, []);
+
+  function clearDropCleanupTimer() {
+    if (dropCleanupTimerRef.current !== null) {
+      window.clearTimeout(dropCleanupTimerRef.current);
+      dropCleanupTimerRef.current = null;
+    }
+  }
+
+  function finishDragAfterDropAnimation() {
+    clearDropCleanupTimer();
+    dropCleanupTimerRef.current = window.setTimeout(() => {
+      setActiveCustomer(null);
+      dropCleanupTimerRef.current = null;
+    }, DROP_ANIMATION_MS);
+  }
+
+  function clearStageOverride(customerId: string) {
+    setStageOverrides((current) => {
+      if (!current[customerId]) return current;
+      const next = { ...current };
+      delete next[customerId];
+      return next;
+    });
+  }
 
   function handleDragStart(event: DragStartEvent) {
+    clearDropCleanupTimer();
     const customer = customers.find((c) => c.id === event.active.id);
     setActiveCustomer(customer ?? null);
   }
 
   function handleDragEnd(event: DragEndEvent) {
-    setActiveCustomer(null);
     const { active, over } = event;
-    if (!over) return;
+    if (!over) {
+      finishDragAfterDropAnimation();
+      return;
+    }
 
     const customerId = active.id as string;
     const newStage = over.id as PipelineStage;
     const customer = customers.find((c) => c.id === customerId);
-    if (!customer || customer.pipelineStage === newStage) return;
+    if (!customer || customer.pipelineStage === newStage) {
+      finishDragAfterDropAnimation();
+      return;
+    }
 
-    updatePipeline.mutate({ customerId, pipelineStage: newStage, dealValue: customer.dealValue });
+    flushSync(() => {
+      setStageOverrides((current) => ({ ...current, [customerId]: newStage }));
+    });
+
+    finishDragAfterDropAnimation();
+    updatePipeline.mutate(
+      { customerId, pipelineStage: newStage, dealValue: customer.dealValue },
+      { onSettled: () => clearStageOverride(customerId) }
+    );
   }
 
   function openEditValue(customer: CustomerResponse) {
@@ -266,7 +327,12 @@ export function PipelinePage() {
       {isLoading ? (
         <div className={styles.loadingState}>Cargando pipeline...</div>
       ) : (
-        <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+        <DndContext
+          sensors={sensors}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+          onDragCancel={finishDragAfterDropAnimation}
+        >
           <div className={styles.board}>
             {STAGES.map((stage) => (
               <PipelineColumn
@@ -276,11 +342,12 @@ export function PipelinePage() {
                 chatsByCustomerId={chatsByCustomerId}
                 onEditValue={openEditValue}
                 onOpenChat={handleOpenChat}
+                activeCustomerId={activeCustomer?.id ?? null}
               />
             ))}
           </div>
 
-          <DragOverlay>
+          <DragOverlay dropAnimation={dropAnimation}>
             {activeCustomer && (
               <div className={`${styles.card} ${styles.cardOverlay}`}>
                 <PipelineCardContent

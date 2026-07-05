@@ -142,6 +142,58 @@
   color: #ef4444;
 }
 
+.pipelineControl {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 150px;
+}
+
+.pipelineDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.pipelineNEW {
+  background-color: var(--color-lead-new);
+}
+
+.pipelineCONTACTED {
+  background-color: var(--color-lead-contacted);
+}
+
+.pipelinePROPOSAL {
+  background-color: var(--color-lead-proposal);
+}
+
+.pipelineWON {
+  background-color: var(--color-lead-won);
+}
+
+.pipelineLOST {
+  background-color: var(--color-lead-lost);
+}
+
+.pipelineSelect {
+  min-width: 128px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-family);
+  font-size: var(--font-size-xs);
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.pipelineSelect:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-light);
+}
+
 .actionButton {
   background: none;
   border: none;

@@ -124,16 +124,24 @@
   gap: var(--space-1);
   cursor: grab;
   touch-action: none;
+  transition:
+    opacity 160ms ease,
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    box-shadow 160ms ease;
 }
 
 .cardGhost {
-  opacity: 0.35;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .cardOverlay {
   cursor: grabbing;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-  width: 250px;
+  pointer-events: none;
+  width: 254px;
+  will-change: transform;
 }
 
 .cardHeader {

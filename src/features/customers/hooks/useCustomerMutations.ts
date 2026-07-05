@@ -1,6 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { customersApi } from '../../../api/customers';
-import type { CustomerCreateRequest, CustomerUpdateRequest } from '../../../types/customer';
+import type {
+  CustomerCreateRequest,
+  CustomerResponse,
+  CustomerUpdateRequest,
+  PipelineStage,
+} from '../../../types/customer';
+
+interface UpdatePipelineVars {
+  customerId: string;
+  pipelineStage: PipelineStage;
+  dealValue?: number | null;
+}
 
 export function useCreateCustomer() {
   const queryClient = useQueryClient();
@@ -32,6 +43,61 @@ export function useDeleteCustomer() {
     mutationFn: (customerId: string) => customersApi.delete(customerId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
+    },
+  });
+}
+
+export function useUpdateCustomerPipeline() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: UpdatePipelineVars) =>
+      customersApi.updatePipeline(data.customerId, {
+        pipelineStage: data.pipelineStage,
+        dealValue: data.dealValue,
+      }),
+    onMutate: async (data) => {
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: ['customers'] }),
+        queryClient.cancelQueries({ queryKey: ['customer', data.customerId] }),
+      ]);
+
+      const previousCustomers = queryClient.getQueryData<CustomerResponse[]>(['customers']);
+      const previousCustomer = queryClient.getQueryData<CustomerResponse>(['customer', data.customerId]);
+
+      const applyPipelineUpdate = (customer: CustomerResponse): CustomerResponse => ({
+        ...customer,
+        pipelineStage: data.pipelineStage,
+        dealValue: data.dealValue !== undefined ? data.dealValue : customer.dealValue,
+      });
+
+      queryClient.setQueryData<CustomerResponse[]>(['customers'], (old = []) =>
+        old.map((customer) => (customer.id === data.customerId ? applyPipelineUpdate(customer) : customer))
+      );
+
+      queryClient.setQueryData<CustomerResponse | undefined>(['customer', data.customerId], (old) =>
+        old ? applyPipelineUpdate(old) : old
+      );
+
+      return { previousCustomers, previousCustomer };
+    },
+    onError: (_err, data, context) => {
+      if (context?.previousCustomers) {
+        queryClient.setQueryData(['customers'], context.previousCustomers);
+      }
+      if (context?.previousCustomer) {
+        queryClient.setQueryData(['customer', data.customerId], context.previousCustomer);
+      }
+    },
+    onSuccess: (updatedCustomer) => {
+      queryClient.setQueryData<CustomerResponse[]>(['customers'], (old = []) =>
+        old.map((customer) => (customer.id === updatedCustomer.id ? updatedCustomer : customer))
+      );
+      queryClient.setQueryData(['customer', updatedCustomer.id], updatedCustomer);
+    },
+    onSettled: (_data, _error, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['customers'] });
+      queryClient.invalidateQueries({ queryKey: ['customer', variables.customerId] });
     },
   });
 }

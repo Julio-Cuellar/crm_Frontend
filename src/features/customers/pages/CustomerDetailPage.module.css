@@ -126,6 +126,39 @@
   border-color: var(--color-primary);
 }
 
+.pipelineControl {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pipelineDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.pipelineNEW {
+  background-color: var(--color-lead-new);
+}
+
+.pipelineCONTACTED {
+  background-color: var(--color-lead-contacted);
+}
+
+.pipelinePROPOSAL {
+  background-color: var(--color-lead-proposal);
+}
+
+.pipelineWON {
+  background-color: var(--color-lead-won);
+}
+
+.pipelineLOST {
+  background-color: var(--color-lead-lost);
+}
+
 .checkboxWrapper {
   display: flex;
   align-items: center;

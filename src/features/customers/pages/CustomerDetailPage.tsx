@@ -3,12 +3,13 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { customersApi } from '../../../api/customers';
 import { ticketsApi } from '../../../api/tickets';
-import { useUpdateCustomer } from '../hooks/useCustomerMutations';
+import { useUpdateCustomer, useUpdateCustomerPipeline } from '../hooks/useCustomerMutations';
 import { useCreateTicket, useUpdateTicket } from '../hooks/useTicketMutations';
 import { Input } from '../../../components/ui/Input/Input';
 import { Button } from '../../../components/ui/Button/Button';
 import { Spinner } from '../../../components/ui/Spinner/Spinner';
-import type { LeadStatus } from '../../../types/customer';
+import { PIPELINE_STAGE_OPTIONS } from '../../../utils/pipelineStage';
+import type { LeadStatus, PipelineStage } from '../../../types/customer';
 import type { TicketResponse, TicketCategory, TicketStatus, TicketPriority } from '../../../types/ticket';
 import styles from './CustomerDetailPage.module.css';
 
@@ -22,6 +23,7 @@ export function CustomerDetailPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [leadStatus, setLeadStatus] = useState<LeadStatus>('NEW');
+  const [pipelineStage, setPipelineStage] = useState<PipelineStage>('NEW');
   const [isActive, setIsActive] = useState(true);
   const [customerSuccess, setCustomerSuccess] = useState(false);
   const [customerError, setCustomerError] = useState('');
@@ -58,6 +60,7 @@ export function CustomerDetailPage() {
   });
 
   const updateCustomer = useUpdateCustomer(customerId || '');
+  const updatePipeline = useUpdateCustomerPipeline();
   const createTicket = useCreateTicket(customerId || '');
   const updateTicket = useUpdateTicket(customerId || '');
 
@@ -67,6 +70,7 @@ export function CustomerDetailPage() {
       setName(customer.name || '');
       setEmail(customer.email || '');
       setLeadStatus(customer.leadStatus);
+      setPipelineStage(customer.pipelineStage);
       setIsActive(customer.isActive);
     }
   }, [customer]);
@@ -87,6 +91,12 @@ export function CustomerDetailPage() {
     } catch (err: any) {
       setCustomerError(err.response?.data?.detail?.message || 'Error al guardar los cambios');
     }
+  };
+
+  const handlePipelineStageChange = (nextStage: PipelineStage) => {
+    if (!customerId || !customer) return;
+    setPipelineStage(nextStage);
+    updatePipeline.mutate({ customerId, pipelineStage: nextStage, dealValue: customer.dealValue });
   };
 
   const handleCreateTicket = async (e: React.FormEvent) => {
@@ -208,6 +218,29 @@ export function CustomerDetailPage() {
                 <option value="INACTIVE">Inactivo</option>
                 <option value="BLOCKED">Bloqueado</option>
               </select>
+            </div>
+
+            <div className={styles.selectWrapper}>
+              <label className={styles.label}>Etapa del pipeline</label>
+              <div className={styles.pipelineControl}>
+                <span
+                  className={[
+                    styles.pipelineDot,
+                    styles[`pipeline${pipelineStage}`],
+                  ].join(' ')}
+                />
+                <select
+                  className={styles.select}
+                  value={pipelineStage}
+                  onChange={(e) => handlePipelineStageChange(e.target.value as PipelineStage)}
+                >
+                  {PIPELINE_STAGE_OPTIONS.map((stage) => (
+                    <option key={stage.value} value={stage.value}>
+                      {stage.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div className={styles.checkboxWrapper}>

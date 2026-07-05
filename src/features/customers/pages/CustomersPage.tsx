@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { customersApi } from '../../../api/customers';
-import { useCreateCustomer, useDeleteCustomer } from '../hooks/useCustomerMutations';
+import { useCreateCustomer, useDeleteCustomer, useUpdateCustomerPipeline } from '../hooks/useCustomerMutations';
 import { Input } from '../../../components/ui/Input/Input';
 import { Button } from '../../../components/ui/Button/Button';
 import { Spinner } from '../../../components/ui/Spinner/Spinner';
-import type { LeadStatus } from '../../../types/customer';
+import { PIPELINE_STAGE_OPTIONS } from '../../../utils/pipelineStage';
+import type { LeadStatus, PipelineStage } from '../../../types/customer';
 import styles from './CustomersPage.module.css';
 
 export function CustomersPage() {
@@ -30,6 +31,7 @@ export function CustomersPage() {
 
   const createCustomer = useCreateCustomer();
   const deleteCustomer = useDeleteCustomer();
+  const updatePipeline = useUpdateCustomerPipeline();
 
   // Filter customers
   const filteredCustomers = customers.filter((customer) => {
@@ -79,6 +81,10 @@ export function CustomersPage() {
         console.error('Error deleting customer', err);
       }
     }
+  };
+
+  const handlePipelineStageChange = (customerId: string, pipelineStage: PipelineStage, dealValue: number | null) => {
+    updatePipeline.mutate({ customerId, pipelineStage, dealValue });
   };
 
   if (isLoading) {
@@ -147,6 +153,7 @@ export function CustomersPage() {
                     <th className={styles.th}>Email</th>
                     <th className={styles.th}>Estado</th>
                     <th className={styles.th}>Canal</th>
+                    <th className={styles.th}>Pipeline</th>
                     <th className={styles.th} style={{ textAlign: 'right' }}>
                       Acciones
                     </th>
@@ -180,6 +187,34 @@ export function CustomersPage() {
                           </span>
                         </td>
                         <td className={styles.td}>{isWhatsApp ? '🟢 WhatsApp' : '🌸 Instagram'}</td>
+                        <td className={styles.td}>
+                          <div className={styles.pipelineControl}>
+                            <span
+                              className={[
+                                styles.pipelineDot,
+                                styles[`pipeline${customer.pipelineStage}`],
+                              ].join(' ')}
+                            />
+                            <select
+                              className={styles.pipelineSelect}
+                              value={customer.pipelineStage}
+                              aria-label={`Etapa del pipeline de ${customer.name || customer.phone}`}
+                              onChange={(e) =>
+                                handlePipelineStageChange(
+                                  customer.id,
+                                  e.target.value as PipelineStage,
+                                  customer.dealValue
+                                )
+                              }
+                            >
+                              {PIPELINE_STAGE_OPTIONS.map((stage) => (
+                                <option key={stage.value} value={stage.value}>
+                                  {stage.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </td>
                         <td className={styles.td} style={{ textAlign: 'right' }}>
                           <button
                             className={styles.actionButton}
