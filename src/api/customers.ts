@@ -4,6 +4,7 @@ import type {
   CustomerCreateRequest,
   CustomerUpdateRequest,
   CustomerUpsertRequest,
+  CustomerPipelineUpdateRequest,
 } from '../types/customer';
 
 export const customersApi = {
@@ -21,6 +22,9 @@ export const customersApi = {
 
   upsert: (data: CustomerUpsertRequest) =>
     apiClient.post<CustomerResponse>('/customers/upsert', data).then((r) => r.data),
+
+  updatePipeline: (customerId: string, data: CustomerPipelineUpdateRequest) =>
+    apiClient.patch<CustomerResponse>(`/customers/${customerId}/pipeline`, data).then((r) => r.data),
 
   delete: (customerId: string) =>
     apiClient.delete<void>(`/customers/${customerId}`).then((r) => r.data),

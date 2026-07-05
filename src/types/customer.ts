@@ -7,6 +7,8 @@ export type LeadStatus =
   | 'INACTIVE'
   | 'BLOCKED';
 
+export type PipelineStage = 'NEW' | 'CONTACTED' | 'PROPOSAL' | 'WON' | 'LOST';
+
 export interface CustomerResponse {
   id: string;
   tenantId: string;
@@ -14,9 +16,16 @@ export interface CustomerResponse {
   name: string | null;
   email: string | null;
   leadStatus: LeadStatus;
+  pipelineStage: PipelineStage;
+  dealValue: number | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CustomerPipelineUpdateRequest {
+  pipelineStage: PipelineStage;
+  dealValue?: number | null;
 }
 
 export interface CustomerCreateRequest {

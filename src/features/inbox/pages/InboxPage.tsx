@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { chatsApi } from '../../../api/chats';
 import { customersApi } from '../../../api/customers';
@@ -19,7 +20,10 @@ import styles from './InboxPage.module.css';
 
 export function InboxPage() {
   const queryClient = useQueryClient();
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(
+    searchParams.get('customerId')
+  );
   const [messageText, setMessageText] = useState('');
   const [unreadIds, setUnreadIds] = useState<Set<string>>(new Set());
   const messagesEndRef = useRef<HTMLDivElement>(null);
