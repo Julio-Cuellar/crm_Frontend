@@ -4,6 +4,7 @@ import { BusinessSettingsPage } from './BusinessSettingsPage';
 import { TeamSettingsPage } from './TeamSettingsPage';
 import { ServicesSettingsPage } from './ServicesSettingsPage';
 import { WhatsAppSettingsPage } from './WhatsAppSettingsPage';
+import { AssistantSettingsPage } from './AssistantSettingsPage';
 import styles from './SettingsPage.module.css';
 
 const ALL_SECTIONS = [
@@ -11,6 +12,7 @@ const ALL_SECTIONS = [
   { path: '/app/settings/team', label: 'Equipo', requiresTeam: true },
   { path: '/app/settings/services', label: 'Servicios', requiresTeam: false },
   { path: '/app/settings/whatsapp', label: 'WhatsApp', requiresTeam: false },
+  { path: '/app/settings/assistant', label: 'Asistente IA', requiresTeam: false },
 ];
 
 export function SettingsPage() {
@@ -50,6 +52,7 @@ export function SettingsPage() {
         {currentPath === '/app/settings/team' && <TeamSettingsPage />}
         {currentPath === '/app/settings/services' && <ServicesSettingsPage />}
         {currentPath === '/app/settings/whatsapp' && <WhatsAppSettingsPage />}
+        {currentPath === '/app/settings/assistant' && <AssistantSettingsPage />}
       </div>
     </div>
   );

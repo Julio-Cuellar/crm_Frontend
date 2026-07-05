@@ -171,7 +171,10 @@ export function CustomersPage() {
                             ].join(' ')}
                           >
                             {customer.leadStatus === 'NEW' && 'Nuevo'}
-                            {customer.leadStatus === 'ACTIVE' && 'Activo'}
+                            {customer.leadStatus === 'CONTACTED' && 'En Conversación'}
+                            {customer.leadStatus === 'APPOINTMENT_SCHEDULED' && 'Cita Agendada'}
+                            {customer.leadStatus === 'APPOINTMENT_CONFIRMED' && 'Cita Confirmada'}
+                            {customer.leadStatus === 'RECURRING_CLIENT' && 'Recurrente'}
                             {customer.leadStatus === 'INACTIVE' && 'Inactivo'}
                             {customer.leadStatus === 'BLOCKED' && 'Bloqueado'}
                           </span>

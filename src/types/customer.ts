@@ -1,4 +1,11 @@
-export type LeadStatus = 'NEW' | 'ACTIVE' | 'INACTIVE' | 'BLOCKED';
+export type LeadStatus =
+  | 'NEW'
+  | 'CONTACTED'
+  | 'APPOINTMENT_SCHEDULED'
+  | 'APPOINTMENT_CONFIRMED'
+  | 'RECURRING_CLIENT'
+  | 'INACTIVE'
+  | 'BLOCKED';
 
 export interface CustomerResponse {
   id: string;
@@ -21,7 +28,7 @@ export interface CustomerCreateRequest {
 
 export interface CustomerUpdateRequest {
   name?: string;
-  email?: string;
+  email?: string | null;
   leadStatus?: LeadStatus;
   isActive?: boolean;
 }

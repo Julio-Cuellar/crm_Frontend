@@ -7,6 +7,11 @@ export interface ChatResponse {
   platform: 'WHATSAPP' | 'INSTAGRAM';
   externalThreadId: string | null;
   status: 'ACTIVE' | 'ARCHIVED';
+  customerEmail: string | null;
+  leadStatus: string;
+  automationMode: 'AUTOMATED' | 'HUMAN';
+  lastMessagePreview: string | null;
+  lastMessageType: 'TEXT' | 'IMAGE' | 'AUDIO' | 'DOCUMENT' | 'LOCATION' | null;
   createdAt: string;
   lastMessageAt: string;
 }

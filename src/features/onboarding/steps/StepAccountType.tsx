@@ -37,9 +37,9 @@ const ACCOUNT_TYPES: {
   {
     value: 'TEAM',
     icon: '👥',
-    title: 'Equipo de ventas',
-    desc: 'Cada vendedor gestiona sus propios prospectos con su canal individual.',
-    features: ['Múltiples vendedores', 'Canal propio por rep', 'Pipeline independiente por rep'],
+    title: 'Equipo',
+    desc: 'Cada colaborador atiende con su propio canal — para vendedores independientes o profesionales con agenda propia.',
+    features: ['Múltiples colaboradores', 'Canal propio por colaborador', 'Agenda o pipeline independiente por colaborador'],
   },
 ];
 

@@ -13,4 +13,7 @@ export const chatsApi = {
 
   simulateIncomingMessage: (customerId: string, content: string) =>
     apiClient.post<MessageResponse>(`/chats/${customerId}/incoming`, { content }).then((r) => r.data),
+
+  updateAutomationMode: (customerId: string, mode: 'AUTOMATED' | 'HUMAN') =>
+    apiClient.patch<{ customerId: string; automationMode: string; updatedAt: string }>(`/chats/${customerId}/mode`, { mode }).then((r) => r.data),
 };

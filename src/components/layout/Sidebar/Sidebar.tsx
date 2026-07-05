@@ -7,18 +7,20 @@ import { NavIcon } from '../../icons/NavIcons';
 import { ROUTES } from '../../../router/routes';
 import styles from './Sidebar.module.css';
 
-const NAV_ITEMS_SERVICES = [
-  { to: ROUTES.INBOX,      label: 'Inbox',     icon: 'inbox'    as const },
-  { to: ROUTES.DASHBOARD,  label: 'Dashboard', icon: 'dashboard'as const },
-  { to: ROUTES.AGENDA,     label: 'Agenda',    icon: 'calendar' as const },
-  { to: ROUTES.CUSTOMERS,  label: 'Clientes',  icon: 'users'    as const },
+const BASE_NAV_ITEMS_HEAD = [
+  { to: ROUTES.INBOX,     label: 'Inbox',     icon: 'inbox'     as const },
+  { to: ROUTES.DASHBOARD, label: 'Dashboard', icon: 'dashboard' as const },
 ];
 
-const NAV_ITEMS_SALES = [
-  { to: ROUTES.INBOX,     label: 'Inbox',     icon: 'inbox'    as const },
-  { to: ROUTES.DASHBOARD, label: 'Dashboard', icon: 'dashboard'as const },
-  { to: ROUTES.PIPELINE,  label: 'Pipeline',  icon: 'pipeline' as const },
-  { to: ROUTES.CUSTOMERS, label: 'Clientes',  icon: 'users'    as const },
+const MODULE_NAV_ITEMS = {
+  SERVICES: { to: ROUTES.AGENDA,   label: 'Agenda',   icon: 'calendar' as const },
+  SALES:    { to: ROUTES.PIPELINE, label: 'Pipeline', icon: 'pipeline' as const },
+};
+
+const MODULE_ORDER = ['SERVICES', 'SALES'] as const;
+
+const BASE_NAV_ITEMS_TAIL = [
+  { to: ROUTES.CUSTOMERS, label: 'Clientes', icon: 'users' as const },
 ];
 
 export function Sidebar() {
@@ -29,7 +31,12 @@ export function Sidebar() {
   const navigate = useNavigate();
   const [showMenu, setShowMenu] = useState(false);
 
-  const navItems = tenant?.mode === 'SALES' ? NAV_ITEMS_SALES : NAV_ITEMS_SERVICES;
+  const enabledModules = tenant?.enabledModules?.length ? tenant.enabledModules : [tenant?.mode ?? 'SERVICES'];
+  const navItems = [
+    ...BASE_NAV_ITEMS_HEAD,
+    ...MODULE_ORDER.filter((m) => enabledModules.includes(m)).map((m) => MODULE_NAV_ITEMS[m]),
+    ...BASE_NAV_ITEMS_TAIL,
+  ];
 
   function handleLogout() {
     setShowMenu(false);

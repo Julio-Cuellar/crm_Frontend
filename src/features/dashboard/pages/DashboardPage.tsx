@@ -17,6 +17,8 @@ export function DashboardPage() {
   }, [tenant]);
 
   const accountType = tenant?.accountType ?? 'INDIVIDUAL';
+  const enabledModules = tenant?.enabledModules?.length ? tenant.enabledModules : [tenant?.mode ?? 'SERVICES'];
+  const hasBothModules = enabledModules.includes('SERVICES') && enabledModules.includes('SALES');
 
   const { data: stats, isLoading, error } = useQuery({
     queryKey: ['dashboardStats', activeMode, accountType],
@@ -54,31 +56,33 @@ export function DashboardPage() {
       <header className={styles.header}>
         <h1 className={styles.title}>Dashboard</h1>
 
-        {/* Toggle para cambiar el modo (ideal para visualizar ambos en desarrollo) */}
-        <div className={styles.toggleContainer}>
-          <button
-            onClick={() => setActiveMode('SERVICES')}
-            className={[
-              styles.toggleButton,
-              activeMode === 'SERVICES' ? styles.toggleButtonActive : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-          >
-            🏥 Servicios
-          </button>
-          <button
-            onClick={() => setActiveMode('SALES')}
-            className={[
-              styles.toggleButton,
-              activeMode === 'SALES' ? styles.toggleButtonActive : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-          >
-            💼 Ventas
-          </button>
-        </div>
+        {/* Toggle solo si el tenant tiene ambos módulos habilitados */}
+        {hasBothModules && (
+          <div className={styles.toggleContainer}>
+            <button
+              onClick={() => setActiveMode('SERVICES')}
+              className={[
+                styles.toggleButton,
+                activeMode === 'SERVICES' ? styles.toggleButtonActive : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              🏥 Servicios
+            </button>
+            <button
+              onClick={() => setActiveMode('SALES')}
+              className={[
+                styles.toggleButton,
+                activeMode === 'SALES' ? styles.toggleButtonActive : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              💼 Ventas
+            </button>
+          </div>
+        )}
       </header>
 
       {/* Alerta de Recordatorios Fallidos (Modo Servicios) */}

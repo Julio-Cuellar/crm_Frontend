@@ -15,6 +15,9 @@ export function BusinessSettingsPage() {
   const [slug, setSlug] = useState('');
   const [timezone, setTimezone] = useState('');
   const [mode, setMode] = useState<TenantMode>('SERVICES');
+  const [secondaryEnabled, setSecondaryEnabled] = useState(false);
+
+  const secondaryModule: TenantMode = mode === 'SERVICES' ? 'SALES' : 'SERVICES';
 
   useEffect(() => {
     if (tenant) {
@@ -22,6 +25,8 @@ export function BusinessSettingsPage() {
       setSlug(tenant.slug);
       setTimezone(tenant.timezone);
       setMode(tenant.mode);
+      const tenantSecondaryModule = tenant.mode === 'SERVICES' ? 'SALES' : 'SERVICES';
+      setSecondaryEnabled(tenant.enabledModules?.includes(tenantSecondaryModule) ?? false);
     }
   }, [tenant]);
 
@@ -35,6 +40,7 @@ export function BusinessSettingsPage() {
       locale: tenant.locale,
       phoneNumberId: tenant.phoneNumberId,
       mode,
+      enabledModules: secondaryEnabled ? [mode, secondaryModule] : [mode],
     });
   }
 
@@ -90,6 +96,38 @@ export function BusinessSettingsPage() {
                 </span>
               </div>
               <span className={styles.modeCheck}>{mode === 'SALES' ? '✓' : ''}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Módulo adicional */}
+        <div className={styles.section}>
+          <h2 className={styles.sectionTitle}>Módulo adicional</h2>
+          <p className={styles.sectionDesc}>
+            Habilita el módulo complementario si también lo necesitas — no reemplaza tu tipo de negocio principal.
+          </p>
+          <div className={styles.modeGrid}>
+            <button
+              type="button"
+              className={[styles.modeCard, secondaryEnabled ? styles.modeCardActive : '']
+                .filter(Boolean)
+                .join(' ')}
+              onClick={() => setSecondaryEnabled((prev) => !prev)}
+            >
+              <span className={styles.modeIcon}>{secondaryModule === 'SALES' ? '🎯' : '🗓️'}</span>
+              <div className={styles.modeInfo}>
+                <span className={styles.modeName}>
+                  {secondaryModule === 'SALES'
+                    ? 'También quiero gestionar un Pipeline de ventas'
+                    : 'También quiero ofrecer Agenda/citas'}
+                </span>
+                <span className={styles.modeDesc}>
+                  {secondaryModule === 'SALES'
+                    ? 'Agrega Pipeline al menú, sin dejar de usar Agenda como módulo principal.'
+                    : 'Agrega Agenda al menú, sin dejar de usar Pipeline como módulo principal.'}
+                </span>
+              </div>
+              <span className={styles.modeCheck}>{secondaryEnabled ? '✓' : ''}</span>
             </button>
           </div>
         </div>

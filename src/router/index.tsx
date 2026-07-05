@@ -59,6 +59,7 @@ export const router = createBrowserRouter([
               { path: ROUTES.SETTINGS_SERVICES, element: <SettingsPage /> },
               { path: ROUTES.SETTINGS_WHATSAPP, element: <SettingsPage /> },
               { path: ROUTES.SETTINGS_BILLING, element: <SettingsPage /> },
+              { path: ROUTES.SETTINGS_ASSISTANT, element: <SettingsPage /> },
             ],
           },
         ],

@@ -1,7 +1,18 @@
 import { useState, useEffect, useRef, useCallback, type FormEvent } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { chatsApi } from '../../../api/chats';
+import { customersApi } from '../../../api/customers';
 import { useInboxSocket } from '../../../hooks/useInboxSocket';
+
+const LEAD_STATUS_LABELS: Record<string, string> = {
+  NEW: 'Nuevo Lead',
+  CONTACTED: 'En Conversación',
+  APPOINTMENT_SCHEDULED: 'Cita Agendada',
+  APPOINTMENT_CONFIRMED: 'Cita Confirmada',
+  RECURRING_CLIENT: 'Recurrente',
+  INACTIVE: 'Inactivo',
+  BLOCKED: 'Bloqueado',
+};
 import { Spinner } from '../../../components/ui/Spinner/Spinner';
 import { getErrorMessage } from '../../../utils/errorMessage';
 import styles from './InboxPage.module.css';
@@ -50,6 +61,40 @@ export function InboxPage() {
       setMessageText('');
     },
   });
+
+  // Mutación para alternar modo de automatización
+  const toggleModeMutation = useMutation({
+    mutationFn: (data: { customerId: string; mode: 'AUTOMATED' | 'HUMAN' }) =>
+      chatsApi.updateAutomationMode(data.customerId, data.mode),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['chats'] });
+    },
+  });
+
+  // Mutación para actualizar lead status
+  const updateStatusMutation = useMutation({
+    mutationFn: (data: { customerId: string; status: string }) => {
+      return customersApi.update(data.customerId, {
+        name: activeChat?.customerName ?? '',
+        email: activeChat?.customerEmail ?? null,
+        leadStatus: data.status as any,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['chats'] });
+    },
+  });
+
+  function handleToggleAutomationMode() {
+    if (!activeChat) return;
+    const newMode = activeChat.automationMode === 'AUTOMATED' ? 'HUMAN' : 'AUTOMATED';
+    toggleModeMutation.mutate({ customerId: activeChat.customerId, mode: newMode });
+  }
+
+  function handleLeadStatusChange(e: React.ChangeEvent<HTMLSelectElement>) {
+    if (!activeChat) return;
+    updateStatusMutation.mutate({ customerId: activeChat.customerId, status: e.target.value });
+  }
 
   // Auto-scroll al recibir o enviar mensajes
   useEffect(() => {
@@ -134,7 +179,17 @@ export function InboxPage() {
                       <span className={styles.time}>{formatTime(chat.lastMessageAt)}</span>
                     </div>
                   </div>
-                  <span className={styles.lastMessage}>{chat.customerPhone}</span>
+                  <span className={styles.lastMessage}>
+                    {chat.lastMessagePreview || chat.customerPhone}
+                  </span>
+                  <div className={styles.badgeRow}>
+                    <span className={`${styles.statusBadge} ${styles[`status_${chat.leadStatus}`]}`}>
+                      {LEAD_STATUS_LABELS[chat.leadStatus] || chat.leadStatus}
+                    </span>
+                    <span className={`${styles.modeBadge} ${styles[`mode_${chat.automationMode}`]}`}>
+                      {chat.automationMode === 'AUTOMATED' ? '🤖 Bot' : '👤 Manual'}
+                    </span>
+                  </div>
                 </div>
               </button>
             ))}
@@ -232,6 +287,56 @@ export function InboxPage() {
           </div>
         )}
       </section>
+
+      {/* Panel de detalle de cliente */}
+      {activeChat && (
+        <aside className={styles.detailPanel}>
+          <div className={styles.detailHeader}>
+            <div className={styles.detailAvatar}>
+              {getInitials(activeChat.customerName)}
+            </div>
+            <h2 className={styles.detailName}>{activeChat.customerName}</h2>
+            <span className={styles.detailPhone}>{activeChat.customerPhone}</span>
+            {activeChat.customerEmail && (
+              <span className={styles.detailEmail}>{activeChat.customerEmail}</span>
+            )}
+          </div>
+
+          <div className={styles.detailSection}>
+            <span className={styles.detailLabel}>Automatización</span>
+            <div className={styles.toggleContainer}>
+              <label className={styles.toggleSwitch}>
+                <input
+                  type="checkbox"
+                  checked={activeChat.automationMode === 'AUTOMATED'}
+                  onChange={handleToggleAutomationMode}
+                  disabled={toggleModeMutation.isPending}
+                />
+                <span className={styles.toggleSlider} />
+              </label>
+              <span className={styles.toggleText}>
+                {activeChat.automationMode === 'AUTOMATED' ? '🤖 Bot respondiendo' : '👤 Control manual'}
+              </span>
+            </div>
+          </div>
+
+          <div className={styles.detailSection}>
+            <span className={styles.detailLabel}>Etapa del Cliente</span>
+            <select
+              value={activeChat.leadStatus}
+              onChange={handleLeadStatusChange}
+              disabled={updateStatusMutation.isPending}
+              className={styles.selectInput}
+            >
+              {Object.entries(LEAD_STATUS_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </aside>
+      )}
     </div>
   );
 }

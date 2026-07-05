@@ -23,6 +23,7 @@ export const ROUTES = {
   SETTINGS_SERVICES: '/app/settings/services',
   SETTINGS_WHATSAPP: '/app/settings/whatsapp',
   SETTINGS_BILLING: '/app/settings/billing',
+  SETTINGS_ASSISTANT: '/app/settings/assistant',
 } as const;
 
 export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];

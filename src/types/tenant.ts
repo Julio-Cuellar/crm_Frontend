@@ -10,7 +10,9 @@ export interface TenantResponse {
   locale: string;
   mode: TenantMode;
   accountType: TenantAccountType;
+  enabledModules: TenantMode[];
   isActive: boolean;
+  aiSystemPrompt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -23,4 +25,5 @@ export interface TenantUpdateRequest {
   locale?: string;
   mode?: TenantMode;
   accountType?: TenantAccountType;
+  enabledModules?: TenantMode[];
 }

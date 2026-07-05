@@ -7,7 +7,7 @@ const HTTP_BASE = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000/api/v1'
 const WS_BASE   = HTTP_BASE.replace(/^http/, 'ws');
 
 interface WsEvent {
-  type: 'new_message' | 'message_status' | 'agent_typing';
+  type: 'new_message' | 'message_status' | 'agent_typing' | 'automation_mode_changed';
   customerId?: string;
   customerName?: string;
   preview?: string;
@@ -15,6 +15,7 @@ interface WsEvent {
   externalId?: string;
   status?: string;
   agentName?: string;
+  mode?: 'AUTOMATED' | 'HUMAN';
 }
 
 interface UseInboxSocketOptions {
@@ -65,6 +66,13 @@ export function useInboxSocket({ selectedCustomerId, onUnreadMessage }: UseInbox
         } else {
           // Chat en segundo plano — avisar para badge de no leído
           onUnreadMessage?.(event.customerId, event.preview ?? '');
+        }
+      }
+
+      if (event.type === 'automation_mode_changed' && event.customerId) {
+        queryClient.invalidateQueries({ queryKey: ['chats'] });
+        if (event.customerId === selectedRef.current) {
+          queryClient.invalidateQueries({ queryKey: ['messages', event.customerId] });
         }
       }
 
