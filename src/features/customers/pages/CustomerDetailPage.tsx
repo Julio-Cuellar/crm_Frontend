@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { customersApi } from '../../../api/customers';
@@ -24,6 +24,7 @@ export function CustomerDetailPage() {
   const [email, setEmail] = useState('');
   const [leadStatus, setLeadStatus] = useState<LeadStatus>('NEW');
   const [pipelineStage, setPipelineStage] = useState<PipelineStage>('NEW');
+  const [pipelineFlashKey, setPipelineFlashKey] = useState(0);
   const [isActive, setIsActive] = useState(true);
   const [customerSuccess, setCustomerSuccess] = useState(false);
   const [customerError, setCustomerError] = useState('');
@@ -44,6 +45,8 @@ export function CustomerDetailPage() {
   const [editStatus, setEditStatus] = useState<TicketStatus>('OPEN');
   const [editPriority, setEditPriority] = useState<TicketPriority>('MEDIUM');
   const [editError, setEditError] = useState('');
+  const hasLoadedPipelineRef = useRef(false);
+  const previousPipelineStageRef = useRef<PipelineStage>('NEW');
 
   // Fetch customer details
   const { data: customer, isLoading: isLoadingCustomer, error: customerFetchError } = useQuery({
@@ -70,6 +73,13 @@ export function CustomerDetailPage() {
       setName(customer.name || '');
       setEmail(customer.email || '');
       setLeadStatus(customer.leadStatus);
+      if (!hasLoadedPipelineRef.current) {
+        previousPipelineStageRef.current = customer.pipelineStage;
+        hasLoadedPipelineRef.current = true;
+      } else if (previousPipelineStageRef.current !== customer.pipelineStage) {
+        previousPipelineStageRef.current = customer.pipelineStage;
+        setPipelineFlashKey((current) => current + 1);
+      }
       setPipelineStage(customer.pipelineStage);
       setIsActive(customer.isActive);
     }
@@ -95,6 +105,10 @@ export function CustomerDetailPage() {
 
   const handlePipelineStageChange = (nextStage: PipelineStage) => {
     if (!customerId || !customer) return;
+    if (pipelineStage !== nextStage) {
+      previousPipelineStageRef.current = nextStage;
+      setPipelineFlashKey((current) => current + 1);
+    }
     setPipelineStage(nextStage);
     updatePipeline.mutate({ customerId, pipelineStage: nextStage, dealValue: customer.dealValue });
   };
@@ -222,7 +236,13 @@ export function CustomerDetailPage() {
 
             <div className={styles.selectWrapper}>
               <label className={styles.label}>Etapa del pipeline</label>
-              <div className={styles.pipelineControl}>
+              <div
+                key={pipelineFlashKey}
+                className={[
+                  styles.pipelineControl,
+                  pipelineFlashKey > 0 ? styles.pipelineControlFlash : '',
+                ].join(' ')}
+              >
                 <span
                   className={[
                     styles.pipelineDot,

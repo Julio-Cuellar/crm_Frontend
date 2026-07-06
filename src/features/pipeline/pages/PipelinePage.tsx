@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -17,6 +17,7 @@ import { customersApi } from '../../../api/customers';
 import { chatsApi } from '../../../api/chats';
 import { useUpdateCustomerPipeline } from '../hooks/usePipelineMutations';
 import { ROUTES } from '../../../router/routes';
+import { subscribeCustomerPipelineWindowEvents } from '../../../utils/customerPipelineRealtime';
 import type { CustomerResponse, PipelineStage } from '../../../types/customer';
 import type { ChatResponse } from '../../../types/chat';
 import styles from './PipelinePage.module.css';
@@ -36,11 +37,56 @@ const STAGES: StageConfig[] = [
 ];
 
 const DROP_ANIMATION_MS = 220;
+const CARD_FLIGHT_ANIMATION_MS = 520;
 
 const dropAnimation = {
   duration: DROP_ANIMATION_MS,
   easing: 'cubic-bezier(0.2, 0, 0, 1)',
 };
+
+interface RectSnapshot {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+interface CardFlight {
+  id: string;
+  customer: CustomerResponse;
+  from: RectSnapshot;
+  to: RectSnapshot;
+  key: number;
+}
+
+interface PendingCardFlight {
+  customer: CustomerResponse;
+  from: RectSnapshot;
+  toStage: PipelineStage;
+}
+
+function snapshotRect(rect: DOMRect): RectSnapshot {
+  return {
+    left: rect.left,
+    top: rect.top,
+    width: rect.width,
+    height: rect.height,
+  };
+}
+
+function rectMoved(from: RectSnapshot, to: RectSnapshot): boolean {
+  return Math.abs(from.left - to.left) > 4 || Math.abs(from.top - to.top) > 4;
+}
+
+function getFlightStyle(flight: CardFlight): CSSProperties {
+  return {
+    '--flight-from-x': `${flight.from.left}px`,
+    '--flight-from-y': `${flight.from.top}px`,
+    '--flight-to-x': `${flight.to.left}px`,
+    '--flight-to-y': `${flight.to.top}px`,
+    '--flight-width': `${flight.from.width}px`,
+  } as CSSProperties;
+}
 
 function formatRelativeTime(isoString: string | undefined): string {
   if (!isoString) return 'Sin actividad';
@@ -121,17 +167,34 @@ interface CardProps {
   onEditValue: (customer: CustomerResponse) => void;
   onOpenChat: (customerId: string) => void;
   activeCustomerId: string | null;
+  isFlying: boolean;
+  setCardNode: (customerId: string, node: HTMLDivElement | null) => void;
 }
 
-function PipelineCard({ customer, chat, onEditValue, onOpenChat, activeCustomerId }: CardProps) {
+function PipelineCard({
+  customer,
+  chat,
+  onEditValue,
+  onOpenChat,
+  activeCustomerId,
+  isFlying,
+  setCardNode,
+}: CardProps) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: customer.id,
   });
-  const isActiveCard = isDragging || customer.id === activeCustomerId;
+  const isActiveCard = isDragging || customer.id === activeCustomerId || isFlying;
+  const setCombinedRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      setNodeRef(node);
+      setCardNode(customer.id, node);
+    },
+    [customer.id, setCardNode, setNodeRef]
+  );
 
   return (
     <div
-      ref={setNodeRef}
+      ref={setCombinedRef}
       className={[styles.card, isActiveCard ? styles.cardGhost : ''].filter(Boolean).join(' ')}
       {...attributes}
       {...listeners}
@@ -148,9 +211,20 @@ interface ColumnProps {
   onEditValue: (customer: CustomerResponse) => void;
   onOpenChat: (customerId: string) => void;
   activeCustomerId: string | null;
+  flyingCustomerIds: Set<string>;
+  setCardNode: (customerId: string, node: HTMLDivElement | null) => void;
 }
 
-function PipelineColumn({ stage, customers, chatsByCustomerId, onEditValue, onOpenChat, activeCustomerId }: ColumnProps) {
+function PipelineColumn({
+  stage,
+  customers,
+  chatsByCustomerId,
+  onEditValue,
+  onOpenChat,
+  activeCustomerId,
+  flyingCustomerIds,
+  setCardNode,
+}: ColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: stage.key });
   const totalValue = customers.reduce((sum, c) => sum + (c.dealValue || 0), 0);
 
@@ -180,6 +254,8 @@ function PipelineColumn({ stage, customers, chatsByCustomerId, onEditValue, onOp
               onEditValue={onEditValue}
               onOpenChat={onOpenChat}
               activeCustomerId={activeCustomerId}
+              isFlying={flyingCustomerIds.has(customer.id)}
+              setCardNode={setCardNode}
             />
           ))
         )}
@@ -195,7 +271,29 @@ export function PipelinePage() {
   const [dealValueInput, setDealValueInput] = useState('');
   const [activeCustomer, setActiveCustomer] = useState<CustomerResponse | null>(null);
   const [stageOverrides, setStageOverrides] = useState<Partial<Record<string, PipelineStage>>>({});
+  const [cardFlights, setCardFlights] = useState<Record<string, CardFlight>>({});
+  const [preparingFlightIds, setPreparingFlightIds] = useState<Set<string>>(() => new Set());
   const dropCleanupTimerRef = useRef<number | null>(null);
+  const cardNodesRef = useRef(new Map<string, HTMLDivElement>());
+  const customersByIdRef = useRef(new Map<string, CustomerResponse>());
+  const previousLayoutRef = useRef(new Map<string, { stage: PipelineStage; rect: RectSnapshot }>());
+  const pendingCardFlightsRef = useRef(new Map<string, PendingCardFlight>());
+  const flightTimersRef = useRef(new Map<string, number>());
+  const suppressFlightIdsRef = useRef(new Set<string>());
+
+  const flyingCustomerIds = useMemo(() => {
+    const ids = new Set(Object.keys(cardFlights));
+    preparingFlightIds.forEach((id) => ids.add(id));
+    return ids;
+  }, [cardFlights, preparingFlightIds]);
+
+  const setCardNode = useCallback((customerId: string, node: HTMLDivElement | null) => {
+    if (node) {
+      cardNodesRef.current.set(customerId, node);
+      return;
+    }
+    cardNodesRef.current.delete(customerId);
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
@@ -205,6 +303,10 @@ export function PipelinePage() {
     queryKey: ['customers'],
     queryFn: customersApi.list,
   });
+
+  useEffect(() => {
+    customersByIdRef.current = new Map(customers.map((customer) => [customer.id, customer]));
+  }, [customers]);
 
   const { data: chats = [] } = useQuery({
     queryKey: ['chats'],
@@ -233,12 +335,73 @@ export function PipelinePage() {
     return grouped;
   }, [customers, stageOverrides]);
 
+  useLayoutEffect(() => {
+    const nextLayout = new Map<string, { stage: PipelineStage; rect: RectSnapshot }>();
+    const flights: CardFlight[] = [];
+
+    customers.forEach((customer) => {
+      const stage = stageOverrides[customer.id] ?? customer.pipelineStage;
+      const node = cardNodesRef.current.get(customer.id);
+      if (!node) return;
+
+      const rect = snapshotRect(node.getBoundingClientRect());
+      const previous = previousLayoutRef.current.get(customer.id);
+
+      if (previous && previous.stage !== stage) {
+        const shouldSuppress = suppressFlightIdsRef.current.has(customer.id) || activeCustomer?.id === customer.id;
+        const pendingFlight = pendingCardFlightsRef.current.get(customer.id);
+        const fromRect = pendingFlight?.toStage === stage ? pendingFlight.from : previous.rect;
+        const flightCustomer = pendingFlight?.toStage === stage ? pendingFlight.customer : customer;
+
+        if (!shouldSuppress && rectMoved(fromRect, rect)) {
+          flights.push({
+            id: customer.id,
+            customer: flightCustomer,
+            from: fromRect,
+            to: rect,
+            key: Date.now() + flights.length,
+          });
+        }
+        pendingCardFlightsRef.current.delete(customer.id);
+        clearPreparingFlight(customer.id);
+      }
+
+      nextLayout.set(customer.id, { stage, rect });
+    });
+
+    previousLayoutRef.current = nextLayout;
+    flights.forEach(startCardFlight);
+  }, [activeCustomer, customers, stageOverrides]);
+
   useEffect(() => {
     return () => {
       if (dropCleanupTimerRef.current !== null) {
         window.clearTimeout(dropCleanupTimerRef.current);
       }
+      flightTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
+      flightTimersRef.current.clear();
     };
+  }, []);
+
+  useEffect(() => {
+    return subscribeCustomerPipelineWindowEvents((event) => {
+      if (event.type !== 'customer.pipeline.optimistic') return;
+
+      const customer = customersByIdRef.current.get(event.customerId);
+      const node = cardNodesRef.current.get(event.customerId);
+      if (!customer || !node || customer.pipelineStage === event.pipelineStage) return;
+
+      pendingCardFlightsRef.current.set(event.customerId, {
+        customer: {
+          ...customer,
+          pipelineStage: event.pipelineStage,
+          dealValue: event.dealValue !== undefined ? event.dealValue : customer.dealValue,
+        },
+        from: snapshotRect(node.getBoundingClientRect()),
+        toStage: event.pipelineStage,
+      });
+      markPreparingFlight(event.customerId);
+    });
   }, []);
 
   function clearDropCleanupTimer() {
@@ -246,6 +409,51 @@ export function PipelinePage() {
       window.clearTimeout(dropCleanupTimerRef.current);
       dropCleanupTimerRef.current = null;
     }
+  }
+
+  function clearFlightTimer(customerId: string) {
+    const timerId = flightTimersRef.current.get(customerId);
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+      flightTimersRef.current.delete(customerId);
+    }
+  }
+
+  function clearPreparingFlight(customerId: string) {
+    setPreparingFlightIds((current) => {
+      if (!current.has(customerId)) return current;
+      const next = new Set(current);
+      next.delete(customerId);
+      return next;
+    });
+  }
+
+  function markPreparingFlight(customerId: string) {
+    setPreparingFlightIds((current) => {
+      if (current.has(customerId)) return current;
+      const next = new Set(current);
+      next.add(customerId);
+      return next;
+    });
+  }
+
+  function startCardFlight(flight: CardFlight) {
+    clearFlightTimer(flight.id);
+    setCardFlights((current) => ({
+      ...current,
+      [flight.id]: flight,
+    }));
+
+    const timerId = window.setTimeout(() => {
+      setCardFlights((current) => {
+        const next = { ...current };
+        delete next[flight.id];
+        return next;
+      });
+      flightTimersRef.current.delete(flight.id);
+    }, CARD_FLIGHT_ANIMATION_MS);
+
+    flightTimersRef.current.set(flight.id, timerId);
   }
 
   function finishDragAfterDropAnimation() {
@@ -286,6 +494,8 @@ export function PipelinePage() {
       return;
     }
 
+    suppressFlightIdsRef.current.add(customerId);
+
     flushSync(() => {
       setStageOverrides((current) => ({ ...current, [customerId]: newStage }));
     });
@@ -293,7 +503,12 @@ export function PipelinePage() {
     finishDragAfterDropAnimation();
     updatePipeline.mutate(
       { customerId, pipelineStage: newStage, dealValue: customer.dealValue },
-      { onSettled: () => clearStageOverride(customerId) }
+      {
+        onSettled: () => {
+          suppressFlightIdsRef.current.delete(customerId);
+          clearStageOverride(customerId);
+        },
+      }
     );
   }
 
@@ -343,7 +558,24 @@ export function PipelinePage() {
                 onEditValue={openEditValue}
                 onOpenChat={handleOpenChat}
                 activeCustomerId={activeCustomer?.id ?? null}
+                flyingCustomerIds={flyingCustomerIds}
+                setCardNode={setCardNode}
               />
+            ))}
+          </div>
+
+          <div className={styles.travelLayer} aria-hidden="true">
+            {Object.values(cardFlights).map((flight) => (
+              <div
+                key={flight.key}
+                className={`${styles.card} ${styles.travelCard}`}
+                style={getFlightStyle(flight)}
+              >
+                <PipelineCardContent
+                  customer={flight.customer}
+                  chat={chatsByCustomerId.get(flight.customer.id)}
+                />
+              </div>
             ))}
           </div>
 

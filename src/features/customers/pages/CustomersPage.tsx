@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { customersApi } from '../../../api/customers';
@@ -9,6 +9,61 @@ import { Spinner } from '../../../components/ui/Spinner/Spinner';
 import { PIPELINE_STAGE_OPTIONS } from '../../../utils/pipelineStage';
 import type { LeadStatus, PipelineStage } from '../../../types/customer';
 import styles from './CustomersPage.module.css';
+
+interface PipelineStageCellProps {
+  customerId: string;
+  customerLabel: string;
+  dealValue: number | null;
+  pipelineStage: PipelineStage;
+  onChange: (customerId: string, pipelineStage: PipelineStage, dealValue: number | null) => void;
+}
+
+function PipelineStageCell({
+  customerId,
+  customerLabel,
+  dealValue,
+  pipelineStage,
+  onChange,
+}: PipelineStageCellProps) {
+  const previousStageRef = useRef(pipelineStage);
+  const [flashKey, setFlashKey] = useState(0);
+
+  useEffect(() => {
+    if (previousStageRef.current !== pipelineStage) {
+      previousStageRef.current = pipelineStage;
+      setFlashKey((current) => current + 1);
+    }
+  }, [pipelineStage]);
+
+  return (
+    <div
+      key={flashKey}
+      className={[
+        styles.pipelineControl,
+        flashKey > 0 ? styles.pipelineControlFlash : '',
+      ].join(' ')}
+    >
+      <span
+        className={[
+          styles.pipelineDot,
+          styles[`pipeline${pipelineStage}`],
+        ].join(' ')}
+      />
+      <select
+        className={styles.pipelineSelect}
+        value={pipelineStage}
+        aria-label={`Etapa del pipeline de ${customerLabel}`}
+        onChange={(e) => onChange(customerId, e.target.value as PipelineStage, dealValue)}
+      >
+        {PIPELINE_STAGE_OPTIONS.map((stage) => (
+          <option key={stage.value} value={stage.value}>
+            {stage.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 export function CustomersPage() {
   const navigate = useNavigate();
@@ -188,32 +243,13 @@ export function CustomersPage() {
                         </td>
                         <td className={styles.td}>{isWhatsApp ? '🟢 WhatsApp' : '🌸 Instagram'}</td>
                         <td className={styles.td}>
-                          <div className={styles.pipelineControl}>
-                            <span
-                              className={[
-                                styles.pipelineDot,
-                                styles[`pipeline${customer.pipelineStage}`],
-                              ].join(' ')}
-                            />
-                            <select
-                              className={styles.pipelineSelect}
-                              value={customer.pipelineStage}
-                              aria-label={`Etapa del pipeline de ${customer.name || customer.phone}`}
-                              onChange={(e) =>
-                                handlePipelineStageChange(
-                                  customer.id,
-                                  e.target.value as PipelineStage,
-                                  customer.dealValue
-                                )
-                              }
-                            >
-                              {PIPELINE_STAGE_OPTIONS.map((stage) => (
-                                <option key={stage.value} value={stage.value}>
-                                  {stage.label}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
+                          <PipelineStageCell
+                            customerId={customer.id}
+                            customerLabel={customer.name || customer.phone}
+                            dealValue={customer.dealValue}
+                            pipelineStage={customer.pipelineStage}
+                            onChange={handlePipelineStageChange}
+                          />
                         </td>
                         <td className={styles.td} style={{ textAlign: 'right' }}>
                           <button

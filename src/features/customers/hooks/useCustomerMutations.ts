@@ -1,5 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { customersApi } from '../../../api/customers';
+import {
+  broadcastCustomerPipelineCommitted,
+  broadcastCustomerPipelineInvalidate,
+  broadcastCustomerPipelineOptimistic,
+} from '../../../utils/customerPipelineRealtime';
 import type {
   CustomerCreateRequest,
   CustomerResponse,
@@ -71,13 +76,15 @@ export function useUpdateCustomerPipeline() {
         dealValue: data.dealValue !== undefined ? data.dealValue : customer.dealValue,
       });
 
-      queryClient.setQueryData<CustomerResponse[]>(['customers'], (old = []) =>
-        old.map((customer) => (customer.id === data.customerId ? applyPipelineUpdate(customer) : customer))
+      queryClient.setQueryData<CustomerResponse[] | undefined>(['customers'], (old) =>
+        old?.map((customer) => (customer.id === data.customerId ? applyPipelineUpdate(customer) : customer))
       );
 
       queryClient.setQueryData<CustomerResponse | undefined>(['customer', data.customerId], (old) =>
         old ? applyPipelineUpdate(old) : old
       );
+
+      broadcastCustomerPipelineOptimistic(data);
 
       return { previousCustomers, previousCustomer };
     },
@@ -88,12 +95,14 @@ export function useUpdateCustomerPipeline() {
       if (context?.previousCustomer) {
         queryClient.setQueryData(['customer', data.customerId], context.previousCustomer);
       }
+      broadcastCustomerPipelineInvalidate(data.customerId);
     },
     onSuccess: (updatedCustomer) => {
-      queryClient.setQueryData<CustomerResponse[]>(['customers'], (old = []) =>
-        old.map((customer) => (customer.id === updatedCustomer.id ? updatedCustomer : customer))
+      queryClient.setQueryData<CustomerResponse[] | undefined>(['customers'], (old) =>
+        old?.map((customer) => (customer.id === updatedCustomer.id ? updatedCustomer : customer))
       );
       queryClient.setQueryData(['customer', updatedCustomer.id], updatedCustomer);
+      broadcastCustomerPipelineCommitted(updatedCustomer);
     },
     onSettled: (_data, _error, variables) => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });

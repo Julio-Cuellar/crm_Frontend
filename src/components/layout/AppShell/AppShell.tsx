@@ -6,6 +6,7 @@ import { useAuthStore } from '../../../stores/authStore';
 import { useTenantStore } from '../../../stores/tenantStore';
 import { tenantsApi } from '../../../api/tenants';
 import { authApi } from '../../../api/auth';
+import { useCustomerPipelineRealtimeSync } from '../../../features/customers/hooks/useCustomerPipelineRealtimeSync';
 import { Spinner } from '../../ui/Spinner/Spinner';
 import { ROUTES } from '../../../router/routes';
 import styles from './AppShell.module.css';
@@ -16,6 +17,8 @@ export function AppShell() {
   const setUser = useAuthStore((s) => s.setUser);
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const setTenant = useTenantStore((s) => s.setTenant);
+
+  useCustomerPipelineRealtimeSync();
 
   const { data: meData, isLoading: isLoadingUser, isError: isUserError } = useQuery({
     queryKey: ['me'],
