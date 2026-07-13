@@ -183,13 +183,17 @@ function PipelineCard({
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: customer.id,
   });
+  // Cada card es también droppable para detectar el índice destino al reordenar
+  // dentro de (o hacia) una columna. El prefijo 'card:' lo distingue del id de columna.
+  const { setNodeRef: setDroppableRef } = useDroppable({ id: `card:${customer.id}` });
   const isActiveCard = isDragging || customer.id === activeCustomerId || isFlying;
   const setCombinedRef = useCallback(
     (node: HTMLDivElement | null) => {
       setNodeRef(node);
+      setDroppableRef(node);
       setCardNode(customer.id, node);
     },
-    [customer.id, setCardNode, setNodeRef]
+    [customer.id, setCardNode, setNodeRef, setDroppableRef]
   );
 
   return (
@@ -331,6 +335,12 @@ export function PipelinePage() {
       const pipelineStage = stageOverrides[c.id] ?? c.pipelineStage;
       const stage = grouped[pipelineStage] ? pipelineStage : 'NEW';
       grouped[stage].push(c);
+    });
+    // Orden dentro de cada columna por `position` (empates → createdAt para estabilidad).
+    (Object.keys(grouped) as PipelineStage[]).forEach((stage) => {
+      grouped[stage].sort(
+        (a, b) => a.position - b.position || a.createdAt.localeCompare(b.createdAt)
+      );
     });
     return grouped;
   }, [customers, stageOverrides]);
@@ -487,22 +497,65 @@ export function PipelinePage() {
     }
 
     const customerId = active.id as string;
-    const newStage = over.id as PipelineStage;
     const customer = customers.find((c) => c.id === customerId);
-    if (!customer || customer.pipelineStage === newStage) {
+    if (!customer) {
       finishDragAfterDropAnimation();
       return;
     }
 
-    suppressFlightIdsRef.current.add(customerId);
+    // El destino puede ser una columna (id = stage) o una tarjeta (id = 'card:<id>').
+    // Soltar sobre una tarjeta permite insertar en una posición concreta de la columna.
+    const overId = over.id as string;
+    let targetStage: PipelineStage;
+    let overCardId: string | null = null;
+    if (overId.startsWith('card:')) {
+      overCardId = overId.slice('card:'.length);
+      if (overCardId === customerId) {
+        finishDragAfterDropAnimation();
+        return;
+      }
+      const overCustomer = customers.find((c) => c.id === overCardId);
+      if (!overCustomer) {
+        finishDragAfterDropAnimation();
+        return;
+      }
+      targetStage = (stageOverrides[overCardId] ?? overCustomer.pipelineStage) as PipelineStage;
+    } else {
+      targetStage = overId as PipelineStage;
+    }
 
-    flushSync(() => {
-      setStageOverrides((current) => ({ ...current, [customerId]: newStage }));
-    });
+    if (!customersByStage[targetStage]) {
+      finishDragAfterDropAnimation();
+      return;
+    }
+
+    // Índice destino dentro de la columna: la posición de la tarjeta sobre la que se
+    // soltó (excluyendo la arrastrada); si se soltó en el fondo de la columna, al final.
+    const ordered = customersByStage[targetStage].filter((c) => c.id !== customerId);
+    let targetPosition: number;
+    if (overCardId) {
+      const idx = ordered.findIndex((c) => c.id === overCardId);
+      targetPosition = idx === -1 ? ordered.length : idx;
+    } else {
+      targetPosition = ordered.length;
+    }
+
+    const stageChanged = customer.pipelineStage !== targetStage;
+    if (stageChanged) {
+      suppressFlightIdsRef.current.add(customerId);
+      flushSync(() => {
+        setStageOverrides((current) => ({ ...current, [customerId]: targetStage }));
+      });
+    }
 
     finishDragAfterDropAnimation();
     updatePipeline.mutate(
-      { customerId, pipelineStage: newStage, dealValue: customer.dealValue },
+      {
+        customerId,
+        pipelineStage: targetStage,
+        dealValue: customer.dealValue,
+        position: targetPosition,
+      },
       {
         onSettled: () => {
           suppressFlightIdsRef.current.delete(customerId);

@@ -18,6 +18,7 @@ export interface CustomerResponse {
   leadStatus: LeadStatus;
   pipelineStage: PipelineStage;
   dealValue: number | null;
+  position: number;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -26,6 +27,7 @@ export interface CustomerResponse {
 export interface CustomerPipelineUpdateRequest {
   pipelineStage: PipelineStage;
   dealValue?: number | null;
+  position?: number;
 }
 
 export interface CustomerCreateRequest {

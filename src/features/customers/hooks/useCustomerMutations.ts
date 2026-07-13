@@ -16,6 +16,8 @@ interface UpdatePipelineVars {
   customerId: string;
   pipelineStage: PipelineStage;
   dealValue?: number | null;
+  // Índice destino dentro de la columna (reorden Kanban). undefined = no reordenar.
+  position?: number;
 }
 
 export function useCreateCustomer() {
@@ -60,6 +62,7 @@ export function useUpdateCustomerPipeline() {
       customersApi.updatePipeline(data.customerId, {
         pipelineStage: data.pipelineStage,
         dealValue: data.dealValue,
+        position: data.position,
       }),
     onMutate: async (data) => {
       await Promise.all([
@@ -74,6 +77,7 @@ export function useUpdateCustomerPipeline() {
         ...customer,
         pipelineStage: data.pipelineStage,
         dealValue: data.dealValue !== undefined ? data.dealValue : customer.dealValue,
+        position: data.position !== undefined ? data.position : customer.position,
       });
 
       queryClient.setQueryData<CustomerResponse[] | undefined>(['customers'], (old) =>
